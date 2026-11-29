@@ -115,11 +115,19 @@ IT-20, IT-24, IT-25, IT-28, IT-35 e IT-36 necesitan inyectar fallas, pausar oper
 | C3.6 Aprobación a `prod` | Proteger el environment `prod` en GitLab (Settings → CI/CD → Protected environments): los cuatro integrantes como aprobadores, 1 aprobación, y sin permitir que apruebe quien disparó el pipeline, que es la opción por defecto. Es configuración de GitLab más un ADR nuevo y docs; `.gitlab-ci.yml` no cambia. Solo frena el último paso a `prod`: dev y staging siguen igual | Franco | Pendiente para el cierre de la entrega, para no frenar el desarrollo |
 | C3.9 Manifiestos comunes sin gate | Que `album-prod` siga una rama `prod` que solo avanza con el job aprobado, hasta el commit que verificó staging. Así cierra también el camino de los commits a mano al overlay de prod, que el C3.6 solo no cubre | — | Pendiente para el cierre de la entrega, junto con el C3.6 |
 | Deploy token de ArgoCD y refresh tokens de Google | Rotar antes de prender el cluster para trabajar | — | Pendiente |
+| `intercambios` real | Servicio completo en la rama `intercambios-real` del TP: saga, recuperador, vencimiento, relay, invalidaciones y gRPC interno (ADR-0035 a 0046) | Franco | Código, CI y GitOps listos; falta sellar su secreto con el cluster prendido e integrarlo a `main` por MR |
+| Capacidad del nodo | Cuota por ambiente subida para `intercambios` real (ADR-0046). Con los seis servicios reales, la CPU pedida pasa la del nodo D2s_v4 | Equipo | Pendiente: agregar un segundo nodo D2s_v4 cuando se sumen los otros servicios reales; con el cluster apagado salvo prácticas y defensa, cuesta solo las horas de uso |
 
 **Liveness en cada servicio nuevo.** Al pasar un mock a servicio real, su dueño repite lo de los dos servicios actuales:
 1. Copiar `src/salud/retraso-del-event-loop.ts` y su test desde `acceso-e-identidad`, registrarlo como provider del módulo raíz y usarlo en `vivo()`.
 2. Agregar `salud.retrasoMaximoMs` a la configuración, leído de `SALUD_RETRASO_MAXIMO_MS`, y el error `ProcesoSaturado` (503).
 3. Que la liveness no consulte nada externo: ni la base, ni Kafka, ni otro servicio. La base va solo en la readiness. [T18, p. 17]
+
+**Día de cluster prendido**, en este orden:
+1. Rotar el deploy token de ArgoCD (`infra/argocd/seal_repository.py`) y renovar los refresh tokens de Google (`integration/cuentas-de-prueba.mjs --con-it02`).
+2. Bajar el certificado de Sealed Secrets y sellar la base de `intercambios` en los tres ambientes: `python3 infra/sealed-secrets/sellar_base_de_servicio.py intercambios <ambiente> --cert /tmp/sellado.pem`. Hacer commit de los tres `intercambios.sealed.json`.
+3. Hacer C1.3 (cliente OAuth de `prod`), que también necesita el certificado.
+4. Integrar `correcciones-e3` e `intercambios-real` a `main` por MR. El pipeline publica la imagen de `intercambios` y la promueve; el Job `preparar-bases` crea su base en cada ambiente.
 
 **Cómo hacer C1.3 sin romper `prod`:**
 1. Crear en Google Cloud un cliente web nuevo con el callback de `prod` y borrarle ese callback al cliente viejo.

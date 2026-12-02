@@ -46,6 +46,7 @@
 - [Devolución de la segunda entrega](temas/devolucion-segunda-entrega.md): nota 91/100 por criterio, fortalezas que conviene conservar y diez observaciones, cada una con su efecto en la tercera entrega.
 - [Devolución de la tercera entrega](temas/devolucion-tercera-entrega.md): veredicto PASS en las seis secciones, cuatro ítems parciales (aprobación a `prod`, liveness, cliente OAuth y justificación de herramientas), qué se revisa en la defensa y qué falta para la entrega final.
 - [Tercera entrega TP1: CI/CD y despliegue en AKS](temas/tercera-entrega-album-cicd-aks.md): cluster con tres namespaces, GitOps con ArgoCD, dos servicios reales y el resto mocks, CI con cobertura mayor al 80 %, promoción `dev → staging → prod` con gates, rollback por Git, catálogo IT-01 a IT-39 y rúbrica.
+- [Presentación final del TP](temas/presentacion-final-album.md): condición previa, rúbrica de seis criterios y reparto del tiempo, qué mostrar y responder en cada criterio, demostraciones de CI/CD y GitOps, guion de la demo por escenario, qué resta puntos, preguntas probables, checklist y evidencias.
 - [DDD moderno: lectura complementaria](temas/ddd-complementario.md): Event Modeling, arquitectura hexagonal, outbox, idempotencia y Data Mesh desde una fuente externa.
 
 ## Fuentes incorporadas
@@ -87,6 +88,7 @@
 | `E06` | *Tercera entrega TP1: CI/CD y despliegue en AKS del Álbum 2026* — oficial, v1.1 | — | Cluster AKS con `dev`, `staging` y `prod`, GitOps con ArgoCD, CI de dos servicios reales, gates, rollback por Git, tests de integración IT-01 a IT-39 y rúbrica |
 | `D02` | *Devolución de la segunda entrega TP1: grupo 10* — oficial; el número sigue al de la entrega | — | Nota por criterio, fortalezas, diez observaciones y sugerencias sobre `docs/arquitectura.md` y los ADRs |
 | `D03` | *Devolución de la tercera entrega TP1: grupo 10* — oficial; texto pegado por el grupo, con las tablas reconstruidas en Markdown | — | Veredicto por sección e ítem, grafo del pipeline, verificación de evidencias con `glab`, cuatro ítems parciales, puntos para la defensa y acciones priorizadas |
+| `E07` | *Guía para la presentación final del TP: Álbum 2026* — oficial | 12 | Defensa final: condición previa, rúbrica, qué mostrar por criterio, guion de la demo, errores que restan puntos, preguntas probables y checklist |
 | `B01` | *Modern Domain-Driven Design Guide* — externa | 17 | Extensiones y patrones complementarios de DDD |
 | `G00` | *Repositorio de guías prácticas 2026 S2: índice* — oficial | — | Organización por tema, mapa clase → guía y prerrequisitos |
 | `G01`, `G01-S01`…`G01-S21` | *Construir contenedores paso a paso con Linux* — oficial, guía de la clase 3 | — | Índice y 21 pasos: namespaces, cgroups v2, capabilities, seccomp, OverlayFS, OCI y ciclo de vida |

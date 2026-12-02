@@ -351,6 +351,17 @@ Preguntas recuperables por tema. Mantener las respuestas separadas o plegadas cu
 298. ¿Qué credenciales con vencimiento tenía el despliegue del TP y qué se rompe si vencen antes de la defensa?
 299. Para la entrega final, ¿qué significa que "un IT de escenario que no está implementado o no pasa equivale a un escenario sin cubrir"? ¿Qué tests necesitan un mecanismo especial para controlar el escenario sin credenciales del cluster?
 
+## Presentación final
+
+300. ¿Qué requisitos son condición previa de la defensa final, de modo que si falta uno no se evalúa? ¿Por qué una demo con docker compose no alcanza?
+301. ¿Cómo se reparte la nota de la defensa y qué tres criterios concentran el 60 %? ¿Por qué un servicio extra puede restar?
+302. ¿En qué momento se aparta una copia según la guía? Explicá con las fórmulas por qué una copia ofrecible puede respaldar varias ofertas sin cambiar las cantidades.
+303. Describí el flujo del intercambio que pide mostrar la guía, desde la aceptación hasta la confirmación. ¿Qué diferencia hay entre el camino de rechazo y el de compensación?
+304. ¿Qué tiene que mostrar la demo de concurrencia (escenarios 4, 11 y 15) y qué mecanismos acepta la guía? ¿Por qué no puede depender de la memoria de una instancia?
+305. ¿Qué tiene que comprobar el verificador del invariante de oro y sobre qué tipo de corrida se ejecuta?
+306. ¿Cuáles son las tres demostraciones de CI/CD y GitOps? ¿Qué significa "una imagen, muchos ambientes" y por qué un rollback con `kubectl` o `helm` no cuenta?
+307. Un operador ve una reserva huérfana. ¿Qué puede hacer y qué no? ¿Quién resuelve el problema?
+
 ## Feature flagging
 
 251. ¿Qué diferencia hay entre desplegar, activar y exponer? ¿Qué revierte y qué no revierte un rollback de flag?
@@ -705,14 +716,23 @@ Preguntas recuperables por tema. Mantener las respuestas separadas o plegadas cu
 292. Sidecar: L4 y L7 en el proxy de cada Pod. Ambient: L4 en un `ztunnel` por nodo y L7 en un waypoint aparte y opcional. Cilium: L4 con eBPF en el kernel y L7 con un Envoy por nodo. [T25, p. 19] *Inferencia:* necesitan waypoint las políticas que interpretan HTTP (timeout y reintentos por request, métricas RED, spans); para actualizar un sidecar hay que reiniciar todos los Pods. [T25, p. 16] [T25, p. 18]
 293. Se paga un proxy en cada llamada (latencia y memoria), un control plane que operar y actualizar, y una capa más donde buscar cuando algo falla. Se obtiene mTLS sin tocar el código, identidad y política por servicio, y la misma política de reintentos en todos. [T25, p. 20]
 
-</details>
-
 294. Porque los cuatro integrantes eran Maintainers: cualquiera, incluido el autor del cambio, podía ejecutar el job, y no había environment protegido ni reglas de aprobación. [D03] Alternativas: proteger el environment `prod` con aprobadores explícitos, o que `promover-prod` abra un MR al estado deseado de prod que integre otra persona. [D03] `E06` acepta la aprobación del pull request, la protección del environment o la sincronización manual en ArgoCD. [E06]
 295. Porque el kubelet decide reiniciar según la liveness: si siempre responde OK, un proceso colgado nunca se reinicia. [E06] [T18, p. 15] La cátedra sugirió medir el lag del event loop contra un umbral, el heartbeat reciente del consumidor y del relay del outbox, o que el servidor gRPC siga sirviendo. [D03] La liveness no tiene que fallar porque PostgreSQL o el broker estén caídos: eso es tarea de la readiness. [T18, p. 17]
 296. El client ID es un identificador público, que viaja en la URL de autorización. *Inferencia, conocimiento general.* El secret, en cambio, autentica a la aplicación frente a Google: si se compromete el de `dev`, queda comprometido el de `prod`. [D03] Además, `docs/cicd.md` afirmaba que cada ambiente tenía su cliente, y eso también se marcó. [D03]
 297. Porque el job de aprobación solo protege el overlay de `prod` (los digests). `gitops/workloads`, `base` y `entrada` son comunes y llegan a los tres ambientes con el merge a `main`. [D03] Se puede versionar la base por ambiente o fijar el `targetRevision` de prod a un commit o tag ya promovido. [D03]
 298. El deploy token de solo lectura que usa ArgoCD para leer el repositorio, que venció el 2026-11-20: sin él, ArgoCD no puede sincronizar. Y los refresh tokens de Google de las cuentas de prueba, que duran 7 días: sin ellos, la suite de integración de `staging` falla y bloquea la promoción. [D03]
 299. Que cada escenario de aceptación de `E01` se considera cubierto solo si su IT existe y pasa en el pipeline; un test pendiente equivale a un escenario no demostrado. [E06] IT-20, IT-24, IT-25, IT-28, IT-35 e IT-36 necesitan inyectar fallas, pausar operaciones o sembrar estados inconsistentes sin dar al CI credenciales de administración del cluster. [E06]
+
+300. RNF-01 a RNF-06 (pipeline con tests en cada cambio, despliegue automático a `staging`, integración en `staging` como gate, producción en AKS alcanzada solo por el pipeline y login real con Google) y GitOps pull con ArgoCD. Además, todos los servicios son reales y toda la funcionalidad es demostrable. [E07, p. 2] Docker compose no cuenta porque RNF-04 y RNF-05 exigen producción en AKS. [E07, p. 2] [E01, p. 6]
+301. Fronteras 20 %, modelo 15 %, coordinación 20 %, idempotencia 20 %, observabilidad 15 % y justificación 10 %. Fronteras, coordinación e idempotencia suman el 60 %. Un servicio o un ranking extra no suma y resta si debilita el tratamiento de fallos. [E07, p. 3]
+302. Cuando una aceptación inicia el intento de intercambio; publicar una oferta no aparta. [E07, p. 5] Con `ofrecibles = max(disponibles - 1, 0)`, publicar no mueve nada de disponibles a apartadas, así que `poseídas = disponibles + apartadas` no cambia y la misma copia puede respaldar varias ofertas. [E07, p. 5] [E01, p. 2]
+303. Aceptación → apartar la copia de A → apartar la de B → revalidar (oferta activa, copias elegibles y apartadas) → transferir → liberar o confirmar. En el rechazo no se pudo apartar y no hay nada que deshacer; en la compensación se apartó una copia y falló la otra, así que hay que liberar la ya apartada. [E07, p. 5] [E07, p. 6]
+304. Dos aceptaciones simultáneas de la misma oferta, dos ofertas respaldadas por la misma copia y el último uso de un código promocional, mostrando quién gana y que no quedan reservas. [E07, p. 6] [E07, p. 9] Mecanismos: bloqueo optimista, restricción única u operación condicional. [E07, p. 7] Con varias réplicas, un lock o un registro en memoria no ve lo que hacen las otras instancias. [E07, p. 7] [T12, p. 3]
+305. Que no hay cantidades negativas, que no se perdieron ni duplicaron copias y que la suma total de copias del sistema se conserva. Se ejecuta después de una corrida con fallos, reintentos y duplicados. [E07, p. 7]
+306. Un cambio que llega a `prod` por CI, imagen inmutable, commit al estado deseado, ArgoCD, integración en `staging` y aprobación manual; un fallo que detiene la promoción con `prod` intacto; y un rollback por `git revert`. [E07, p. 8] "Una imagen, muchos ambientes" quiere decir que `prod` corre el mismo digest que se probó en `staging`, sin reconstruir ni usar `latest`, y que los ambientes difieren solo en configuración y datos. [E07, p. 8] Un rollback imperativo deja el cluster distinto de Git: ArgoCD lo revertiría o lo marcaría *OutOfSync*. [E07, p. 8] [T20, p. 17]
+307. Solo inspeccionarla: no la libera ni cierra nada. La resuelven los mecanismos automáticos de recuperación, que detectan la operación trabada y la reanudan o compensan sin duplicar efectos (RF-36). [E07, p. 6]
+
+</details>
 
 ## Casos para practicar sin respuesta única
 

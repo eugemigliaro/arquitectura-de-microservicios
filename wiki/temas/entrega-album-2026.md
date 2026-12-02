@@ -89,7 +89,7 @@ La entrega completa requiere:
 - user stories y criterios propios derivados de la consigna;
 - toda la funcionalidad implementada, no solo diseñada. [E01, p. 7]
 
-La rúbrica pondera autenticación (10 %), requerimientos core (25 %), ampliados (15 %), reglas e invariantes (20 %), escenarios de aceptación (20 %), consistencia inmediata/eventual (5 %) y reproducibilidad (5 %). [E01, p. 7]
+La rúbrica pondera autenticación (10 %), requerimientos core (25 %), ampliados (15 %), reglas e invariantes (20 %), escenarios de aceptación (20 %), consistencia inmediata/eventual (5 %) y reproducibilidad (5 %). [E01, p. 7] Para la defensa final, la guía de la cátedra usa otra tabla, con los seis criterios de la consigna general. [E07, p. 3] Ver [Presentación final](presentacion-final-album.md).
 
 La exigencia de implementar todo y el gate no funcional presentan una incompatibilidad aparente con el umbral general del material introductorio; está documentada en [Dudas y conflictos](../dudas-y-conflictos.md). [T01, p. 24] [E01, p. 1] [E01, p. 6] [E01, p. 7] La consigna general agrega otra formulación, con partes solo de diseño y una rúbrica distinta. [E03, p. 8] [E03, p. 13]
 

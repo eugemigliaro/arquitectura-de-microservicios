@@ -69,14 +69,14 @@ Esto se suma a lo que `E06` ya pedía mostrar: un cambio que llega a producción
 
 ## Hacia la entrega final
 
-**No hay consigna de la entrega final incorporada.** Lo que sigue sale de lo que `E06`, `E01` y `D03` ya dicen sobre ella; cuando llegue la consigna, hay que contrastarlo.
+**No hay consigna formal de la entrega final incorporada.** Lo que sigue sale de `E06`, `E01`, `D03` y la guía de la defensa `E07`, que ordena lo que se evalúa; el detalle está en [Presentación final](presentacion-final-album.md).
 
 ### Qué se sabe que exige
 
 - **Todos los servicios reales y toda la funcionalidad demostrable.** [E06] [E01, p. 2] El criterio de la cátedra hace obligatorios todos los requerimientos de `E01`, sin el umbral de 70 % de la presentación. Ver [Dudas y conflictos](../dudas-y-conflictos.md). [N-2026-10-04-criterio-consignas-tp-album]
 - **Los 16 escenarios de aceptación cubiertos por tests del pipeline**, con IT-01 a IT-39 como referencia. Un IT de escenario que no está implementado, o que no pasa, cuenta como escenario sin cubrir. [E06]
 - **RNF-01 a RNF-06 completos.** En la entrega final son un gate: si no se cumplen, no se evalúa. [E06] [E01, p. 6]
-- **La rúbrica de `E01`:** autenticación 10 %, RF core 25 %, RF ampliados 15 %, reglas e invariantes 20 %, escenarios 20 %, consistencia 5 % y reproducibilidad 5 %. [E01, p. 7]
+- **La rúbrica de la defensa:** fronteras y arquitectura 20 %, modelo de dominio 15 %, coordinación distribuida 20 %, idempotencia y consistencia 20 %, observabilidad y demo 15 % y justificación 10 %. [E07, p. 3] Reemplaza a la de `E01` que se tomaba antes. [E01, p. 7] Ver [Dudas y conflictos](../dudas-y-conflictos.md).
 - **Defensa sincrónica en la instancia final**, que evalúa la puesta en marcha y los pipelines. El cluster queda apagado salvo para prácticas y pruebas. *Aclaración de la cátedra por Discord del 2026-11-18, todavía sin nota procesada ni fuente catalogada.*
 
 ### Tests pendientes por servicio
@@ -141,5 +141,5 @@ IT-20, IT-24, IT-25, IT-28, IT-35 e IT-36 necesitan inyectar fallas, pausar oper
 
 ## Puntos abiertos
 
-- **Consigna de la entrega final.** No está incorporada. Hay que confirmar si mantiene `E06` como base de la plataforma o si agrega requisitos, por ejemplo observabilidad o prueba de carga. Ver [Dudas y conflictos](../dudas-y-conflictos.md).
+- **Consigna de la entrega final.** La consigna formal no está incorporada. La guía `E07` mantiene `E06` como base de la plataforma y agrega observabilidad con traces de éxito y de fallo; no menciona una prueba de carga. [E07, p. 2] [E07, p. 7] [E07, p. 8] Ver [Presentación final](presentacion-final-album.md) y [Dudas y conflictos](../dudas-y-conflictos.md).
 - **Protected environments en GitLab.com.** *Inferencia, conocimiento general:* puede que no estén disponibles en el plan del grupo. Hay que verificarlo antes de elegir entre esa opción y la del MR.

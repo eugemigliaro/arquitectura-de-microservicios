@@ -1,0 +1,366 @@
+FUENTE: E07
+TITULO: Guía para la presentación final del TP: Álbum 2026
+ORIGINAL: material/catedra/practica/guia-presentacion-final.pdf
+PAGINAS: 12
+
+===== PAGINA 1 =====
+
+Guía para la presentación final
+Materia: 73.40 Microservicios (ITBA) — Álbum de Figuritas Mundial 2026
+Esta guía te dice qué tenés que mostrar y qué tenés que poder justificar en la defensa final. No
+reemplaza las consignas: las ordena según lo que se evalúa.
+
+0. La idea central
+La presentación no es un recorrido por el código ni por los documentos. Es una demostración con
+argumentos: mostrás el sistema funcionando en AKS, lo hacés fallar a propósito y explicás por qué
+el diseño resiste.
+El mensaje que tiene que quedar es este:
+         "Cada dato tiene un único dueño, las operaciones distribuidas se coordinan con
+         reserva, confirmación y compensación, todo es idempotente, y por eso la copia
+         nunca se pierde, se duplica ni queda apartada para siempre."
+Si en algún momento no sabés qué mostrar, volvé a esa frase.
+
+1. Condición previa: sin esto no se evalúa
+Según criterios-evaluacion.md y la sección 8 de consigna-funcional.md , la entrega no se
+evalúa si falta alguno de estos puntos. Verificalos antes de la defensa, no durante.
+
+===== PAGINA 2 =====
+
+ Requisito           Qué tenés que poder mostrar
+ RNF-01              Pipeline que compila y corre tests unitarios y funcionales en cada cambio
+ RNF-02              Despliegue automático a staging
+
+ RNF-03              Tests de integración en staging como gate que detiene la promoción si
+                     fallan
+ RNF-04 / RNF-       Producción en AKS, alcanzada solo por el pipeline. Una demo con docker
+ 05                  compose no cuenta
+
+
+
+ RNF-06              Login real con Google (OAuth 2.0 / OIDC). Nada de userId por header ni
+                     login simulado
+
+ Entrega 3           GitOps pull con ArgoCD: el pipeline nunca hace kubectl apply ni helm
+                     upgrade
+
+
+
+Además, en la entrega final todos los servicios deben ser reales (ya no valen mocks) y toda la
+funcionalidad tiene que ser demostrable: no se aceptan partes "solo diseño".
+
+===== PAGINA 3 =====
+
+2. Cómo se reparte la nota (y cómo repartir el tiempo)
+ Criterio                  Peso Qué buscan
+ Fronteras y               20%     Context map, dueño de cada dato, ninguna base escribible
+ arquitectura                      compartida, responsabilidades claras
+
+ Modelo de dominio         15%     Glosario consistente, agregados e invariantes, distinción
+                                   figurita / copia / disponible / apartada
+ Coordinación              20%     Intercambio con reserva, confirmación, rechazo,
+ distribuida                       compensación y recuperación
+ Idempotencia y            20%     Reintentos, duplicados, fuera de orden, fuerte vs. eventual
+ consistencia
+ Observabilidad y          15%     Escenarios reproducibles, traces de éxito y fallo, invariante
+ demo                              de oro
+ Justificación             10%     Decisiones explícitas y coherentes
+
+Consecuencia práctica: el 60 % de la nota está en fronteras, coordinación e idempotencia. Dedicá
+a esos tres temas la mayor parte del tiempo. Un ranking elegante o un servicio extra no suman y
+pueden restar si debilitan el tratamiento de fallos (lo dice el propio criterio).
+Distribución sugerida para unos 25–30 minutos:
+
+===== PAGINA 4 =====
+
+ Bloque                                                                               Tiempo
+ Arquitectura y fronteras (qué servicios, quién es dueño de qué)                      4 min
+ Dominio: copia, disponible, apartada, ofrecible                                      3 min
+ Demo de coordinación: intercambio feliz + fallo + recuperación                       8 min
+ Demo de idempotencia y concurrencia                                                  5 min
+ Observabilidad: trace y chequeo del invariante de oro                                3 min
+ CI/CD, GitOps y rollback (resumen, con evidencia)                                    3 min
+ Decisiones y cierre                                                                  2 min
+
+
+3. Los puntos más importantes, uno por uno
+3.1 Fronteras y arquitectura (20 %)
+Qué mostrar
+   El diagrama de contenedores (C4 nivel 2) y la trazabilidad contexto acotado → servicio
+   (Entrega 1 → Entrega 2).
+   La tabla de propiedad de datos: cada dato, un único servicio que lo escribe.
+   Las proyecciones de solo lectura (porcentaje del álbum, rankings, retos): quién las materializa,
+   desde qué eventos y con cuánto atraso aceptable.
+Qué tenés que poder responder
+   ¿Por qué cortaste los servicios así? La respuesta fuerte se apoya en la sección 4 de consigna-
+   funcional.md : lo que debe ser correcto al instante (cantidades, sobres, resultado de ofertas e
+   intercambios) vive junto a su invariante; lo que puede demorar (porcentaje, retos, rankings,
+   notificaciones) queda detrás de eventos.
+   ¿Quién posee las cantidades de la colección y quién coordina el intercambio? ¿Por qué no son lo
+   mismo?
+   ¿Qué pasa si te saco el broker? ¿Qué sigue funcionando y qué no?
+
+===== PAGINA 5 =====
+
+    Si agrupaste o dividiste contextos respecto de la Entrega 1, explicá el desvío.
+Error clásico: mostrar una base compartida o un servicio que lee directamente la base de otro. Es el
+descuento más pesado del criterio.
+3.2 Modelo de dominio (15 %)
+Qué mostrar
+   La distinción entre figurita (tipo del catálogo), copia (unidad poseída), disponible, apartada y
+   ofrecible.
+   Las fórmulas del invariante:
+     text
+
+       poseídas = disponibles + apartadas
+       repetidas = max(poseídas - 1, 0)
+       ofrecibles = max(disponibles - 1, 0)
+
+
+   Publicar una oferta no aparta la copia. Una copia ofrecible puede respaldar varias ofertas. La
+   copia se aparta recién cuando una aceptación inicia el intento de intercambio.
+Qué tenés que poder responder
+   ¿Qué agregado sostiene cada regla de negocio? Y, si alguna regla no puede garantizarla un solo
+   agregado (por ejemplo, "una copia nunca se acredita a dos usuarios"), decir qué la sostiene en
+   su lugar (la saga, la reserva, la idempotencia).
+   ¿Por qué los agregados son del tamaño que son?
+   Que el glosario del código, de los endpoints y de los eventos sea el mismo que el de la Entrega
+   1. No uses un nombre en el código y otro en la presentación.
+3.3 Coordinación distribuida (20 %)
+Es el corazón técnico. Preparate para explicarlo sin leer.
+Qué mostrar
+    La máquina de estados del intercambio completa: estados, quién dispara cada transición,
+    timeouts y compensaciones.
+    El estilo elegido (saga orquestada o coreografiada) y por qué, con la alternativa que
+    descartaste.
+    El flujo: aceptación → apartar copia de A → apartar copia de B → revalidar (¿oferta activa?
+    ¿copias aún elegibles y apartadas?) → transferir → liberar/confirmar.
+
+===== PAGINA 6 =====
+
+   Los dos caminos de falla: rechazo (no se pudo apartar) y compensación (se apartó una y falló la
+   otra).
+   Recuperación: quién detecta una operación trabada, cómo la reanuda o compensa y cómo se
+   garantiza que la recuperación no duplique efectos.
+Escenarios que tenés que poder provocar en vivo (sección 7 de la consigna funcional):
+ #      Escenario                                Qué debe verse
+ 3      Intercambio 1:1 exitoso                  Ambas copias transferidas una sola vez
+ 5      Interrupción con una copia apartada      No se confirma; la reserva se libera
+ 6      Interrupción con ambas apartadas         Se completa una sola vez o se liberan ambas
+
+ 7      Respuesta perdida pero operación         Una consulta posterior revela el resultado real,
+        completada                               sin re-ejecutar
+
+ 12 Vencimiento/cancelación
+    aceptación
+                            contra               Un único resultado: intercambio completo o
+                                                 oferta cerrada, nunca ambos
+
+Qué tenés que poder responder
+   ¿Qué pasa si se cae el orquestador justo después de apartar la primera copia?
+   ¿Qué impide que una copia quede apartada indefinidamente?
+   Si el operador ve una reserva huérfana, ¿qué hace? Solo inspecciona: no libera ni cierra nada;
+   lo resuelven los mecanismos automáticos (RF-36 y aclaración de la Entrega 2).
+3.4 Idempotencia y consistencia (20 %)
+Qué mostrar
+   Idempotencia en la API: misma clave → mismo resultado. Dónde se guarda la clave, con qué
+   alcance y por cuánto tiempo.
+   Idempotencia en los consumidores: el mismo evento entregado dos veces no cambia nada
+   (escenario 8).
+   Fuera de orden: qué garantía de orden da tu clave de partición y qué pasa cuando igual llega un
+   evento desordenado (escenario 9).
+   Concurrencia: dos aceptaciones simultáneas sobre la misma oferta (escenario 11), dos ofertas
+   respaldadas por la misma copia (escenario 4) y el último uso de un código promocional
+
+===== PAGINA 7 =====
+
+    (escenario 15). Mostrá el mecanismo (bloqueo optimista, restricción única, operación
+    condicional) y aclará que no depende de memoria de una instancia.
+    Fuerte vs. eventual, dato por dato. Demostrá el escenario 10: tras abrir un sobre, la colección
+    es correcta al instante y el porcentaje/reto se actualiza después.
+Qué tenés que poder responder
+    ¿Por qué el porcentaje puede ser eventual y las cantidades no?
+    ¿Qué pasa si publicás el evento y la base falla (o al revés)? Outbox transaccional u otro
+    mecanismo de reparación.
+    ¿Cuánto tiempo guardás las claves de idempotencia y qué pasa cuando expiran?
+Tip de demo: disparar la misma apertura de sobre 3 veces en paralelo y mostrar que las copias se
+acreditaron una sola vez es más convincente que explicarlo.
+3.5 Observabilidad y demo (15 %)
+Qué mostrar
+   Un traceId / correlationId que atraviesa llamadas síncronas y eventos, para una apertura de
+   sobre y para un intercambio.
+   Dos traces del mismo intercambio: uno exitoso y uno fallido/compensado. Mostrar el fallo es
+   lo que más se valora.
+   La evidencia del invariante de oro: una corrida que ejecute una secuencia con fallos,
+   reintentos y duplicados y luego verifique que no hay cantidades negativas, ni copias perdidas o
+   duplicadas, y que la suma total de copias del sistema se conserva.
+   La vista del operador: ofertas activas, copias apartadas con su operación asociada,
+   inconsistencias detectadas (RF-33 a RF-35).
+Reproducibilidad: un tercero debe poder repetir cada uno de los 16 escenarios siguiendo el
+README, sobre AKS, incluyendo cómo autenticarse con Google, con datos precargados para al
+menos dos usuarios.
+3.6 Justificación (10 %)
+Tené a mano los ADRs. Cada decisión significativa debe tener al menos dos alternativas reales
+descartadas con motivo. Los que más probablemente te pregunten:
+    recorte de servicios;
+    estilo de comunicación (síncrono vs. asíncrono, según la sección 4 de la consigna funcional);
+    broker y clave de partición;
+
+===== PAGINA 8 =====
+
+    estilo de coordinación del intercambio;
+    estrategia de idempotencia;
+    publicación confiable de eventos;
+    motor de persistencia del servicio que sostiene las cantidades;
+    organización de ambientes;
+    estrategia de despliegue y promoción;
+    observabilidad.
+Ni "porque corre en Kubernetes" ni "es la que conocemos" son justificaciones válidas.
+
+4. CI/CD y GitOps: qué mostrar
+Aunque no tiene peso propio en la tabla (es condición de entrega), puede dejarte sin evaluación y
+se pide en vivo. Preparate para tres cosas:
+  1. Cambio de código llevado a producción. Un cambio pequeño en un servicio → push → CI
+     (build, lint, tests con cobertura > 80 % unitaria y funcional) → imagen inmutable → commit al
+     estado deseado → ArgoCD sincroniza dev → staging → tests de integración → aprobación
+     manual → prod .
+  2. Fallo que detiene la promoción. Un test roto o un test de integración que falla, y la
+     demostración de que prod no cambió.
+  3. Rollback vía Git. git revert del cambio de versión y ArgoCD convergiendo. Un rollback con
+      kubectl o helm no cuenta.
+
+Y tené claro este mensaje: una imagen, muchos ambientes. Lo que se probó en staging es
+exactamente lo que corre en prod (mismo digest/tag inmutable, sin latest , sin reconstruir), sin
+código ni endpoints de testing, y los ambientes se diferencian solo por configuración y datos.
+También preparate para mostrar: el pipeline no tiene credenciales de administración del cluster,
+un cambio manual en el cluster es revertido (self-heal) o marcado OutOfSync, y los secretos nunca
+están en el repo.
+
+5. Guion sugerido de la demo
+Ensayalo completo, al menos dos veces, sobre AKS y con los datos precargados.
+ 1. Login real con Google y creación automática del álbum (RF-A01, RF-A02). Mostrar también una
+    solicitud sin token rechazada (escenario 16).
+
+===== PAGINA 9 =====
+
+  2. Abrir un sobre y repetir la solicitud varias veces: mismo contenido, sin duplicar (escenarios 1 y
+     2). Intentar abrir uno ajeno o ya abierto (escenario 13).
+  3. Publicar ofertas con la misma copia respaldando varias; mostrar que las cantidades no
+     cambian. Probar una oferta inválida (escenario 14).
+  4. Intercambio exitoso (escenario 3) mostrando la colección de ambos usuarios y el trace.
+  5. Concurrencia: dos aceptaciones simultáneas (escenarios 11 y 4). Mostrar quién ganó, quién fue
+     rechazado y que no quedaron reservas.
+  6. Falla inyectada a mitad del intercambio (escenarios 5 y 6): mostrar compensación y estado
+     final sano.
+  7. Respuesta perdida (escenario 7): consultar el resultado real.
+  8. Vencimiento o cancelación contra aceptación (escenario 12).
+  9. Eventual vs. inmediato (escenario 10) y retos con eventos duplicados o desordenados
+     (escenarios 8 y 9).
+ 10. Código promocional: doble canje del último uso (escenario 15).
+ 11. Operador: inspección de ofertas, reservas e inconsistencias.
+ 12. Invariante de oro: correr el verificador y mostrar el resultado.
+ 13. Pipeline: cambio → producción, fallo del gate y rollback (o mostrar las evidencias si el tiempo no
+     alcanza).
+Regla de la demo: priorizá los fallos. Mostrar el camino feliz demuestra que programaste; mostrar el
+fallo demuestra que diseñaste.
+
+6. Qué hace perder puntos
+    Una base escribible compartida o servicios que no se rastrean a un contexto del dominio.
+    Decir "es eventual" sin poder explicar qué mecanismo converge y cuánto tarda.
+    Un intercambio sin recuperación: si se cae el coordinador, la copia queda apartada para
+    siempre.
+    Idempotencia que depende de memoria de una instancia.
+    Nombres genéricos ( manager , handler , core-service ) o distintos a los del glosario.
+    Funcionalidad "solo diseño", mocks en la entrega final o escenarios que no se pueden
+    reproducir.
+
+===== PAGINA 10 =====
+
+    Pipeline que hace push al cluster, usa latest , reconstruye para producción, o tiene gates que
+    no bloquean.
+    Sondas de salud triviales (una readiness que siempre responde OK).
+    Agregar rankings, retos extra o más microservicios a costa del tratamiento de fallos.
+    No justificar por qué no hay alta disponibilidad ni autoscaling. Implementarlos no es necesario
+    (sección 6 de la consigna funcional), pero hay que mencionarlo y explicar cómo escalaría el
+    diseño y qué lo impediría.
+
+7. Preguntas que probablemente te hagan
+Practicá responderlas en voz alta, en menos de un minuto cada una:
+  1. ¿Qué garantiza que una copia nunca se acredite a dos usuarios?
+  2. ¿Qué pasa si el sistema se cae entre apartar la primera y la segunda copia?
+  3. ¿Por qué publicar una oferta no aparta la copia? ¿Qué se rompería si la apartara?
+  4. Dos usuarios aceptan a la vez: ¿cómo se decide quién gana, y qué pasa con el perdedor?
+  5. Llega dos veces el mismo evento: ¿qué pasa y dónde lo evitás?
+  6. ¿Qué pasa si el evento llega antes que el que lo precede?
+  7. ¿Cómo sabe un usuario el resultado real si se le cortó la conexión?
+  8. ¿Cómo se asegura que cambiar el estado y publicar el evento no diverjan?
+  9. ¿Por qué el porcentaje de álbum puede estar desactualizado y la colección no?
+10. ¿Qué cambiaste respecto de la Entrega 1 y por qué?
+11. ¿Qué escalaría primero ante un código promocional viral, y qué lo impediría?
+12. ¿Cómo sabés que lo que está en prod es lo que probaste en staging ?
+13. ¿Qué haría un operador ante una reserva trabada, y qué no puede hacer?
+14. ¿Qué decisión de diseño cambiarías si empezaras de nuevo?
+
+8. Checklist final (el día anterior)
+Entrega y condiciones
+
+===== PAGINA 11 =====
+
+    El cluster AKS está encendido y accesible para la cátedra.
+
+    El pipeline está en estado ejecutable y llega a prod sin intervención manual, salvo la
+    aprobación.
+
+    Login real con Google funciona en staging y prod .
+
+   Todos los servicios son reales; no queda ningún mock en prod .
+Datos y escenarios
+
+    Hay al menos dos usuarios con colecciones e inventario suficientes para los 16 escenarios.
+
+    Cada escenario tiene su test de integración (IT-xx) en el pipeline, o una deuda explícitamente
+    registrada.
+
+    El README de reproducción fue probado por alguien ajeno al equipo.
+
+    Hay una corrida del verificador del invariante de oro con fallos, reintentos y duplicados.
+Evidencias ( docs/evidencias/ )
+
+    Corrida completa y exitosa, de commit a producción.
+
+    Corrida con un check de CI fallido y sin imagen publicada.
+
+    Corrida con integración fallida en staging , con prod intacto.
+
+    Rollback vía Git con el commit y la reconciliación de ArgoCD.
+
+   Captura de ArgoCD con dev , staging y prod en Synced y Healthy, y deriva corregida o
+   detectada.
+Documentos
+
+===== PAGINA 12 =====
+
+    docs/analisis-ddd.md     , docs/arquitectura.md , docs/adr/ y docs/cicd.md están
+    coherentes entre sí y con el código.
+
+   Los cambios respecto de entregas anteriores están registrados con su motivo.
+Equipo
+
+    Todos los integrantes pueden explicar cualquier etapa del pipeline y cualquier decisión de
+    diseño. La entrega es grupal y la defensa también.
+
+    Ensayaron la demo completa con cronómetro.
+
+    Tienen un plan B (capturas o videos) por si falla la conectividad, y lo dicen abiertamente si hace
+    falta usarlo.
+
+9. Consejos de exposición
+    Empezá por el problema, no por la tecnología. "La copia no puede perderse ni duplicarse
+    aunque todo falle" es mejor apertura que "usamos Kafka y Postgres".
+    Cada tecnología llega con su porqué y su alternativa descartada.
+    Mostrá, no cuentes. Un trace con un fallo compensado vale más que tres diapositivas.
+    Admití límites. Los riesgos y las preguntas abiertas se evalúan: reconocer uno vale más que
+    esconderlo.
+    Repartí la palabra de modo que cada integrante hable de algo que realmente construyó.
+    Si no sabés una respuesta, decí qué sabés, qué supondrías y cómo lo verificarías. Inventar es
+    peor que dudar.
+

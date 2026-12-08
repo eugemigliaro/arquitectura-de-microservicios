@@ -38,7 +38,7 @@ detalle: qué decir, qué comandos correr y el plan B de cada paso.
 ```sh
 make preview          # todas las escenas en 480p, para revisar (unos 15 minutos)
 make render           # 1080p, para la defensa
-make Saga CALIDAD=-ql # una escena sola
+make Saga CALIDAD=l   # una escena sola
 make present          # pantalla completa; flechas o espacio para avanzar
 make present-doble    # diapositivas en el proyector y notas del presentador en la laptop
 make html             # respaldo: un HTML autocontenido; la tecla S abre las notas

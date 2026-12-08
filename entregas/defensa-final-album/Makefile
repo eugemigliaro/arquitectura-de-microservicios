@@ -13,19 +13,21 @@ ARCHIVO_CiCd := s6_cicd.py
 ARCHIVO_Cierre := s7_cierre.py
 ARCHIVO_Respaldo := s8_respaldo.py
 
-CALIDAD ?= -qh
+# Calidad de manim: l (480p), m (720p), h (1080p), k (4K). Va en forma larga a propósito:
+# manim-slides toma la h de `-qh` como su propio -h y solo muestra la ayuda.
+CALIDAD ?= h
 
 .PHONY: preview render present present-doble html pdf limpiar $(ESCENAS)
 
-# Una escena sola: `make Saga CALIDAD=-ql`
+# Una escena sola: `make Saga CALIDAD=l`
 $(ESCENAS):
-	manim-slides render $(CALIDAD) $(ARCHIVO_$@) $@
+	manim-slides render --quality=$(CALIDAD) $(ARCHIVO_$@) $@
 
 render:
 	@for e in $(ESCENAS); do $(MAKE) --no-print-directory $$e CALIDAD=$(CALIDAD) || exit 1; done
 
 preview:
-	$(MAKE) render CALIDAD=-ql
+	$(MAKE) render CALIDAD=l
 
 # Pantalla completa en el proyector; las notas van en la ventana de información.
 present:

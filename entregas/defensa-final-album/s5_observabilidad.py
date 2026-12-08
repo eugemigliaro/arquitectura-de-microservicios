@@ -53,8 +53,6 @@ class Cascada:
 
 class Observabilidad(Base):
     seccion = "Observabilidad"
-    peso = "15 %"
-    bloque = "observabilidad"
     color_seccion = C_JAE
 
     def construct(self):
@@ -73,20 +71,21 @@ class Observabilidad(Base):
             "propagan por gRPC como metadata, y por Kafka dentro del CloudEvent, junto con el traceparent. Así un "
             "trace cruza llamadas síncronas y eventos."
         )
-        self.titular("Un mismo hilo por HTTP, gRPC y Kafka", "OpenTelemetry en los seis servicios y en el gateway · Jaeger en el cluster")
+        self.titular("Propagación del contexto")
         nodos = [
-            ("cliente", FG, -6.15, 1.4),
-            ("Envoy\ngateway", C_GW, -4.05, 1.6),
-            ("intercambios", C_INT, -1.75, 2.0),
-            ("coleccion-y-sobres", C_COL, 1.1, 2.6),
-            ("Kafka", C_KAF, 3.65, 1.3),
-            ("panorama\nretos", C_PAN, 5.75, 2.1),
+            ("cliente", FG, 1.2),
+            ("Envoy\ngateway", C_GW, 1.3),
+            ("intercambios", C_INT, 1.85),
+            ("coleccion-y-sobres", C_COL, 2.45),
+            ("Kafka", C_KAF, 1.1),
+            ("panorama\nretos", C_PAN, 1.45),
         ]
         cajas = {}
-        for nom, c, x, w in nodos:
+        for nom, c, w in nodos:
             cj = caja(nom, c, w=w, h=0.9, size=16, font=SANS if nom in ("cliente", "Kafka") else MONO)
-            cj.move_to(np.array([x, 1.25, 0]))
             cajas[nom] = cj
+        # Aire entre cajas para que el protocolo quepa sobre la flecha sin tocar los bordes.
+        VGroup(*cajas.values()).arrange(RIGHT, buff=0.82).move_to(np.array([0, 1.25, 0]))
         self.play(LaggedStart(*[FadeIn(c) for c in cajas.values()], lag_ratio=0.08), run_time=0.8)
         tramos = [
             ("cliente", "Envoy\ngateway", "HTTPS", "genera X-Correlation-Id\nabre el span raíz"),
@@ -105,19 +104,18 @@ class Observabilidad(Base):
                 p = T(prot, size=12, color=MUTED).next_to(f, UP, buff=0.05)
                 textos.add(p)
         self.play(LaggedStart(*[GrowArrow(f) for f in flechas], lag_ratio=0.15), FadeIn(textos), run_time=1.0)
-        hilo = Line(np.array([-6.15, 0.45, 0]), np.array([5.75, 0.45, 0]), stroke_color=HL, stroke_width=4)
+        hilo = Line(np.array([cajas["cliente"].get_x(), 0.45, 0]), np.array([cajas["panorama\nretos"].get_x(), 0.45, 0]),
+                    stroke_color=HL, stroke_width=4)
         hilo_t = M("app.correlation_id = it-demo.7c1e…", size=16, color=HL).next_to(hilo, DOWN, buff=0.12)
         self.play(Create(hilo), run_time=1.2)
         self.play(FadeIn(hilo_t), run_time=0.4)
         senales = viñetas([
-            f"{b('Traces')}: cascada de spans HTTP, gRPC, PostgreSQL y Kafka; 100 % de muestreo, en memoria (3000 traces).",
-            f"{b('Logs JSON')}: cada línea con {mono('service')}, {mono('traceId')}, {mono('spanId')} y {mono('correlationId')}.",
-            f"{b('Eventos')}: el relay publica en un span {mono('PRODUCER')} y cada consumidor procesa en uno {mono('CONSUMER')}.",
-            f"Cada span lleva su ambiente en {mono('deployment.environment.name')}: un Jaeger para los tres.",
-        ], size=18, buff=0.2)
-        senales.next_to(hilo_t, DOWN, buff=0.55).set_x(0)
+            f"{b('Traces')}: HTTP, gRPC, PostgreSQL y Kafka en una sola cascada.",
+            f"{b('Logs JSON')} con {mono('traceId')} y {mono('correlationId')} en cada línea.",
+            f"{b('Eventos')}: span {mono('PRODUCER')} al publicar y {mono('CONSUMER')} al procesar.",
+        ], size=21, buff=0.28)
+        senales.next_to(hilo_t, DOWN, buff=0.6).set_x(0)
         self.play(LaggedStart(*[FadeIn(s_, shift=UP * 0.06) for s_ in senales], lag_ratio=0.15), run_time=1.0)
-        self.pie("ADR-0060 · descartados: solo logs con un script que una los kubectl logs, backend gestionado")
 
     # ------------------------------------------------------------------
     def trace_exitoso(self):
@@ -127,7 +125,7 @@ class Observabilidad(Base):
             "la respuesta, desde el relay, y siguen en el mismo trace."
         )
         self.despejar()
-        self.titular("Trace de un intercambio exitoso", "Escenario 3 · un solo trace, de la API a los consumidores")
+        self.titular("Trace de un intercambio")
         cz = Cascada(y0=1.85, x0=-0.75)
         filas = [
             cz.fila("envoy", "PUT /v1/ofertas/{id}/operaciones/{id}", 0.0, 0.46, color=C_GW),
@@ -159,11 +157,10 @@ class Observabilidad(Base):
             M("app.resultado = completada", size=14, color=OK),
             M("app.operacion_id · app.cuenta_id", size=14, color=MUTED),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
-        attrs_p = panel(attrs.width + 0.5, attrs.height + 0.45, color=GRID, titulo="atributos del span de entrada", size=12)
-        attrs.move_to(attrs_p).shift(DOWN * 0.1)
-        g = VGroup(attrs_p, attrs).to_edge(DOWN, buff=0.68).to_edge(LEFT, buff=0.6)
+        attrs_p = panel(attrs.width + 0.5, attrs.height + 0.7, color=GRID, titulo="atributos del span de entrada", size=12)
+        attrs.move_to(attrs_p).shift(DOWN * 0.17)
+        g = VGroup(attrs_p, attrs).to_edge(DOWN, buff=0.3).to_edge(LEFT, buff=0.6)
         self.play(FadeIn(g), run_time=0.5)
-        self.pie("ADR-0060 · tiempos ilustrativos · el trace real se ve en Jaeger durante la demo")
 
     # ------------------------------------------------------------------
     def trace_compensado(self):
@@ -172,7 +169,7 @@ class Observabilidad(Base):
             "reintenta tres veces, se rinde y responde 202 con la operación EN_CURSO. Nada se decidió."
         )
         self.despejar()
-        self.titular("Trace de un intercambio fallido y compensado", "Escenario 5 · corte en Revalidar con it-cortar-revalidar.")
+        self.titular("Trace de una compensación")
         cz = Cascada(y0=1.85, x0=-0.6)
         t1 = T("trace 1 · la aceptación", size=15, color=MUTED, weight=BOLD).move_to(np.array([-6.6, 2.15, 0]), aligned_edge=LEFT)
         filas = [
@@ -208,10 +205,17 @@ class Observabilidad(Base):
         self.play(FadeIn(t2), run_time=0.3)
         for f in filas2:
             self.play(FadeIn(f[0]), GrowFromEdge(f[1], LEFT), run_time=0.25)
-        # span link
-        x_l = cz.x0 - 0.12
-        enlace = flecha(np.array([x_l, filas2[0][1].get_y(), 0]), np.array([x_l, filas[0][1].get_y(), 0]),
-                        color=HL, punteada=True, grosor=2.5, punta=0.14, buff=0.0)
+        # span link: sale del span raíz de la retoma y entra, con su punta, al span de la aceptación
+        x_l = cz.x0 - 0.13
+        y_desde, y_hasta = filas2[0][1].get_y(), filas[1][1].get_y()
+        enlace = VGroup(
+            DashedLine(np.array([filas2[0][1].get_left()[0], y_desde, 0]), np.array([x_l, y_desde, 0]),
+                       dash_length=0.08, stroke_color=HL, stroke_width=2.5),
+            DashedLine(np.array([x_l, y_desde, 0]), np.array([x_l, y_hasta, 0]),
+                       dash_length=0.08, stroke_color=HL, stroke_width=2.5),
+            Arrow(np.array([x_l, y_hasta, 0]), np.array([filas[1][1].get_left()[0], y_hasta, 0]), buff=0.0,
+                  color=HL, stroke_width=2.5, tip_length=0.12, max_tip_length_to_length_ratio=0.6),
+        )
         enl_t = T("span link", size=13, color=HL).move_to(np.array([x_l + 0.12, (filas[-1][1].get_y() + cz2.y) / 2, 0]),
                                                            aligned_edge=LEFT)
         ev = VGroup(Dot(radius=0.07, color=BAD),
@@ -228,7 +232,6 @@ class Observabilidad(Base):
         ajustar(attrs, 7.4)
         attrs.to_corner(DR, buff=0.65)
         self.play(FadeIn(attrs), run_time=0.5)
-        self.pie("IT-24 · ADR-0060 (retoma con span link) · ADR-0048 (interceptor de fallas de staging)")
 
     # ------------------------------------------------------------------
     def invariante(self):
@@ -238,7 +241,7 @@ class Observabilidad(Base):
             "duplicados. Si encuentra una violación, el pipeline falla con la lista."
         )
         self.despejar()
-        self.titular("El invariante de oro, verificado", "Ninguna copia se duplica, se pierde ni queda apartada para siempre")
+        self.titular("Invariante de oro")
         fases = VGroup(*[chip(t_, c, size=14, font=SANS) for t_, c in [
             ("1 · casos", C_INT), ("2 · fallas inyectadas", BAD), ("3 · panorama", C_PAN), ("4 · sola", MUTED),
             ("5 · invariante de oro", HL)]]).arrange(RIGHT, buff=0.18)
@@ -268,12 +271,6 @@ class Observabilidad(Base):
             y -= max(n.height, dd.height) + 0.32
         for f in filas:
             self.play(Create(f[0]), FadeIn(f[1]), FadeIn(f[2]), run_time=0.35)
-        nota = MK(f"Reintenta 60 s, porque una acreditación o una compensación puede seguir en curso. "
-                  f"Un tercero lo repite sin credenciales: {mono('node integration/local.mjs')}", size=17, color=MUTED)
-        ajustar(nota, 13)
-        nota.to_edge(DOWN, buff=0.75)
-        self.play(FadeIn(nota), run_time=0.4)
-        self.pie("ADR-0061 · casos/invariante.test.ts · RF-39")
 
     # ------------------------------------------------------------------
     def operador(self):
@@ -283,7 +280,7 @@ class Observabilidad(Base):
             "inconsistencia. Solo inspecciona: no libera ni cierra nada."
         )
         self.despejar()
-        self.titular("La vista del Operador", "supervision-operativa · rol Operador · solo lectura")
+        self.titular("Vista del operador")
         sup = servicio("supervision-operativa", w=3.4, h=0.8, size=17).move_to(np.array([-3.6, 0.9, 0]))
         i_ = servicio("intercambios", w=2.6, h=0.7, size=16).move_to(np.array([-5.4, -0.75, 0]))
         c_ = servicio("coleccion-y-sobres", w=2.9, h=0.7, size=16).move_to(np.array([-1.8, -0.75, 0]))
@@ -308,25 +305,20 @@ class Observabilidad(Base):
         g = VGroup(clas_t, clas).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to(np.array([3.4, -0.55, 0]))
         self.play(FadeIn(g), run_time=0.6)
         v = viñetas([
-            f"Encuentra, por ejemplo, la {b('reserva huérfana')} que siembra la preparación de staging (IT-36).",
-            f"Una operación detenida no se arregla a mano: la resuelven {b('el recuperador y el plazo')} (RF-36).",
-        ], size=18, buff=0.2)
+            f"Encuentra, por ejemplo, una {b('reserva huérfana')}.",
+            f"Solo lee: una operación detenida la resuelven {b('el recuperador y el plazo')}.",
+        ], size=20, buff=0.24)
         v.to_edge(DOWN, buff=0.75).set_x(0)
         self.play(LaggedStart(*[FadeIn(x) for x in v], lag_ratio=0.2), run_time=0.7)
-        self.pie("RF-33 a RF-36 · ADR-0017 · ADR-0062 · IT-35 e IT-36")
 
     # ------------------------------------------------------------------
     def cue_demo(self):
-        filas = [
-            ["Paso", "Qué se muestra", "Dónde"],
-            ["2", "trace de una apertura: gateway, colección, outbox, retos, panorama", "Jaeger · buscar por app.correlation_id"],
-            ["4", "trace del intercambio exitoso", "Jaeger · misma búsqueda"],
-            ["6", "trace del intercambio cortado y su retoma enlazada", "Jaeger · span link + evento compensación"],
-            ["11", "vista del Operador: ofertas, reservas e inconsistencias", "GET /v1/supervision/… con la cuenta operador"],
-            ["12", "invariante de oro en verde en el último pipeline, o corrido en vivo", "GitLab · fase invariante-staging"],
-        ]
-        self.demo("Observabilidad: seguir una operación de punta a punta, también cuando falla.",
-                  filas, [1.0, 7.0, 5.2], "kubectl -n observabilidad port-forward svc/jaeger 16686:16686",
-                  nota="Jaeger guarda en memoria hasta 3000 traces: correr la demo después de la suite, no antes. "
-                       "Exportar los traces mostrados a docs/evidencias/ como respaldo.",
-                  notas="Abrir Jaeger en localhost:16686. Seguir guion.md, bloque Observabilidad.")
+        self.demo(
+            ["trace de una apertura", "trace de un intercambio", "fallo y retoma enlazada", "vista del operador",
+             "invariante de oro"],
+            notas="Demo, bloque Observabilidad (guion.md). Antes: kubectl -n observabilidad port-forward svc/jaeger "
+                  "16686:16686. Paso 2: trace de una apertura (buscar por app.correlation_id). Paso 4: trace del "
+                  "intercambio exitoso. Paso 6: trace cortado y su retoma con span link y evento compensación. "
+                  "Paso 11: GET /v1/supervision/... con la cuenta operador. Paso 12: invariante de oro en verde en el "
+                  "último pipeline. Jaeger guarda 3000 traces en memoria: correr la demo después de la suite.",
+        )

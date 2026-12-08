@@ -17,7 +17,7 @@ ARCHIVO_Respaldo := s8_respaldo.py
 # manim-slides toma la h de `-qh` como su propio -h y solo muestra la ayuda.
 CALIDAD ?= h
 
-.PHONY: preview render present present-doble html pdf limpiar $(ESCENAS)
+.PHONY: preview render present present-doble respaldo html pdf limpiar $(ESCENAS)
 
 # Una escena sola: `make Saga CALIDAD=l`
 $(ESCENAS):
@@ -36,6 +36,11 @@ present:
 # Con dos pantallas: diapositivas en la 1 y notas del presentador en la 0.
 present-doble:
 	manim-slides present --full-screen --hide-mouse --screen 1 --show-info-window --info-window-screen 0 $(ESCENAS)
+
+# Solo el respaldo, desde la diapositiva N (1 es la primera): `make respaldo N=4`
+N ?= 1
+respaldo:
+	manim-slides present --full-screen --hide-mouse --start-at-slide-number $$(($(N) - 1)) Respaldo
 
 # Respaldo sin manim-slides: un HTML autocontenido (reveal.js, notas con la tecla S) y un PDF estático.
 html:

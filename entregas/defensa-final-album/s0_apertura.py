@@ -9,15 +9,13 @@ from estilo import *  # noqa: E402,F403
 
 
 class Apertura(Base):
-    seccion = "Defensa final"
-    peso = ""
-    bloque = "apertura"
+    seccion = "Álbum de Figuritas"
 
     def construct(self):
         self.portada()
         self.problema()
         self.tres_ideas()
-        self.condicion_previa()
+        self.lo_que_corre()
         self.agenda()
 
     # ------------------------------------------------------------------
@@ -28,7 +26,7 @@ class Apertura(Base):
         )
         arriba = T("Arquitectura de Microservicios · 2026 · Grupo 10", size=20, color=MUTED)
         titulo = T("Álbum de Figuritas", size=66, weight="SEMIBOLD")
-        sub = T("Mundial 2026 — defensa final", size=32, color=FG)
+        sub = T("Mundial 2026", size=32, color=FG)
         gente = T(INTEGRANTES, size=20, color=MUTED)
         bloque = VGroup(arriba, titulo, sub, gente).arrange(DOWN, buff=0.3)
         bloque.shift(UP * 0.7)
@@ -49,9 +47,9 @@ class Apertura(Base):
         )
         self.despejar(titulo=False)
         self.encabezado()
-        self.titular("El problema", "Una copia es la unidad de valor del sistema")
+        self.titular("El problema")
         c = copia("ARG-10", ident="copia 7f3a", w=1.2, h=1.55, size=24)
-        c.move_to(UP * 1.35)
+        c.move_to(UP * 1.25)
         self.play(FadeIn(c, scale=0.8), run_time=0.6)
 
         # Tres amenazas
@@ -60,36 +58,36 @@ class Apertura(Base):
         amenazas = VGroup()
         for x, et in zip(xs, etiquetas):
             t = T(et, size=24, color=BAD)
-            t.move_to(np.array([x, -1.75, 0]))
+            t.move_to(np.array([x, -1.75, 0])).align_to(np.array([0, -1.45, 0]), UP)
             amenazas.add(t)
 
-        # 1. duplicación
-        fantasma = c.copy().set_opacity(0.45)
-        self.play(fantasma.animate.move_to(np.array([-4.3, -0.55, 0])).scale(0.6), FadeIn(amenazas[0]),
+        # 1. duplicación: la misma copia aparece dos veces
+        dobles = VGroup(c.copy(), c.copy())
+        self.play(dobles[0].animate.move_to(np.array([-4.75, -0.6, 0])).scale(0.6),
+                  dobles[1].animate.move_to(np.array([-3.85, -0.6, 0])).scale(0.6), FadeIn(amenazas[0]),
                   run_time=0.8)
-        x1 = cruz(s=0.6).move_to(fantasma)
-        # 2. pérdida
+        # 2. pérdida: queda solo el contorno punteado donde estaba la copia
+        hueco = DashedVMobject(RoundedRectangle(corner_radius=0.06, width=0.72, height=0.93,
+                                                stroke_color=BAD, stroke_width=2), num_dashes=22)
+        hueco.move_to(np.array([0, -0.6, 0]))
         perdida = c.copy()
-        self.play(perdida.animate.move_to(np.array([0, -0.55, 0])).scale(0.6).set_opacity(0.12),
-                  FadeIn(amenazas[1]), run_time=0.8)
-        q = T("?", size=40, color=BAD).move_to(perdida)
-        # 3. reserva eterna
+        self.play(perdida.animate.move_to(np.array([0, -0.6, 0])).scale(0.6).set_opacity(0),
+                  FadeIn(hueco), FadeIn(amenazas[1]), run_time=0.8)
+        q = T("?", size=34, color=BAD).move_to(hueco)
+        # 3. reserva eterna: el candado va arriba de la copia, sin tocar su borde
         trabada = c.copy()
-        self.play(trabada.animate.move_to(np.array([4.3, -0.55, 0])).scale(0.6), FadeIn(amenazas[2]),
+        self.play(trabada.animate.move_to(np.array([4.3, -0.6, 0])).scale(0.6), FadeIn(amenazas[2]),
                   run_time=0.8)
-        lock = candado(WARN, s=0.42, etiqueta="∞", size=24).move_to(trabada.get_corner(UR) + np.array([0.15, 0.1, 0]))
+        lock = candado(WARN, s=0.34, etiqueta="∞", size=22).next_to(trabada, UP, buff=0.12)
         self.play(FadeIn(q), FadeIn(lock, scale=1.4), run_time=0.6)
 
         frase = MK(
-            f"Ninguna copia se {b('pierde')}, se {b('duplica')} ni queda {b('apartada para siempre')}"
-            " —\naunque falle la red, un servicio o el cliente.",
+            f"Ninguna copia se {b('pierde')}, se {b('duplica')} ni queda {b('apartada para siempre')},\n"
+            "aunque falle la red, un servicio o el cliente.",
             size=28, line_spacing=1.0)
         frase.to_edge(DOWN, buff=0.75)
-        tachas = VGroup(x1, cruz(s=0.6).move_to(perdida), cruz(s=0.6).move_to(trabada))
         self.diapo("Leer la frase. Es lo que el resto de la presentación demuestra.")
-        self.play(LaggedStart(*[Create(x) for x in tachas], lag_ratio=0.25), run_time=0.9)
         self.play(FadeIn(frase, shift=UP * 0.15), run_time=0.8)
-        self.pie("Invariante de oro · RF-39 de la consigna funcional v1.1")
 
     # ------------------------------------------------------------------
     def tres_ideas(self):
@@ -98,111 +96,91 @@ class Apertura(Base):
             "Cada una tiene su bloque y su demo."
         )
         self.despejar()
-        self.titular("Tres ideas sostienen el diseño")
+        self.titular("Tres ideas")
         datos = [
             ("1", "Un único dueño\npor dato", "Ninguna base compartida.\nLos demás piden por gRPC\no escuchan eventos.", C_COL),
-            ("2", "Reserva → confirmación\n→ compensación", "Saga orquestada con\npunto de no retorno\ny recuperador.", C_INT),
+            ("2", "Reserva →\nconfirmación →\ncompensación", "Saga orquestada con\npunto de no retorno\ny recuperador.", C_INT),
             ("3", "Todo es\nidempotente", "API, comandos internos\ny consumidores: repetir\nno cambia nada.", C_RET),
         ]
         cols = VGroup()
+        textos = []
         for num, cab, cuerpo, color in datos:
             n = T(num, size=54, color=color, weight=BOLD)
             h = T(cab, size=28, weight="SEMIBOLD", line_spacing=0.9)
             cpo = T(cuerpo, size=21, color=MUTED, line_spacing=0.9)
-            g = VGroup(n, h, cpo).arrange(DOWN, buff=0.3, aligned_edge=LEFT)
-            ajustar(g, 3.4)
+            textos.append(VGroup(n, h, cpo).arrange(DOWN, buff=0.3, aligned_edge=LEFT))
+        # la misma escala en las tres tarjetas, para que los tamaños de letra coincidan
+        escala = min(1.0, *[min(3.3 / g.width, 3.6 / g.height) for g in textos])
+        for g, (_, _, _, color) in zip(textos, datos):
+            g.scale(escala)
             fondo = RoundedRectangle(width=4.0, height=4.3, corner_radius=0.18, stroke_color=color,
                                      stroke_width=2, fill_color=color, fill_opacity=0.06)
             g.move_to(fondo).align_to(fondo, UP).shift(DOWN * 0.35)
             g.align_to(fondo, LEFT).shift(RIGHT * 0.35)
             cols.add(VGroup(fondo, g))
-        cols.arrange(RIGHT, buff=0.35).shift(DOWN * 0.25)
+        cols.arrange(RIGHT, buff=0.35).shift(DOWN * 0.35)
         self.play(LaggedStart(*[FadeIn(cc, shift=UP * 0.2) for cc in cols], lag_ratio=0.3), run_time=1.6)
-        conc = MK(f"Por eso una copia {b('nunca se pierde, no se duplica y no queda apartada para siempre')}.",
-                  size=22, color=FG)
-        conc.to_edge(DOWN, buff=0.45)
-        self.play(FadeIn(conc, shift=UP * 0.1), run_time=0.6)
 
     # ------------------------------------------------------------------
-    def condicion_previa(self):
+    def lo_que_corre(self):
         self.diapo(
-            "Condición previa de la cátedra: sin esto no se evalúa. Mostrarlo rápido; "
-            "la evidencia en vivo va en el bloque de CI/CD."
+            "Contexto rápido de lo que corre hoy (es la condición previa de la cátedra: RNF-01 a RNF-06 y GitOps). "
+            "La evidencia en vivo va en el bloque de CI/CD."
         )
         self.despejar()
-        self.titular("Condición previa: lo que ya corre",
-                     "RNF-01 a RNF-06 y GitOps pull · sin esto la entrega no se evalúa")
-        filas = [
-            ["", "Requisito", "Cómo se cumple"],
-            ["RNF-01", "Compila y prueba en cada cambio", "build, lint, unitarios y funcionales en Docker, cobertura ≥ 80 %"],
-            ["RNF-02", "Despliegue automático a staging", "el pipeline escribe el digest en Git y ArgoCD sincroniza"],
-            ["RNF-03", "Integración en staging como gate", "IT-01 a IT-36 + invariante de oro; si fallan, prod no cambia"],
-            ["RNF-04/05", "Producción en AKS, solo por pipeline", "aprobación de otra persona; prod lee una rama que escribe el bot"],
-            ["RNF-06", "Login real con Google", "OAuth 2.0 / OIDC, sin userId por header; cliente propio para prod"],
-            ["GitOps", "Pull, nunca push al cluster", "el CI no tiene credenciales del cluster: ni kubectl ni helm"],
+        self.titular("Lo que corre hoy")
+        datos = [
+            ("6", "servicios", C_COL),
+            ("3", "ambientes\ndev · staging · prod", C_INT),
+            ("1", "cluster AKS", C_PAN),
+            ("36", "pruebas de integración\nen cada pipeline", C_RET),
         ]
-        tb = tabla(filas, [1.6, 4.4, 7.0], size=19, colores=[HL, FG, MUTED],
-                   fuentes=["mono", None, None])
-        tb.next_to(self._titulo, DOWN, buff=0.45).set_x(0)
-        self.play(FadeIn(tb[0]), run_time=0.3)
-        ticks = VGroup()
-        for fila in tb[1:]:
-            tk = tilde(s=0.3).next_to(fila, LEFT, buff=0.15)
-            ticks.add(tk)
-        self.play(LaggedStart(*[AnimationGroup(FadeIn(f, shift=UP * 0.05), Create(tk))
-                                for f, tk in zip(tb[1:], ticks)], lag_ratio=0.18), run_time=2.0)
-        cifras = VGroup(
-            chip("6 servicios reales", C_COL, size=18, font=SANS),
-            chip("3 ambientes: dev · staging · prod", C_INT, size=18, font=SANS),
-            chip("1 cluster AKS", C_PAN, size=18, font=SANS),
-            chip("36 IT + invariante por pipeline", C_RET, size=18, font=SANS),
-        ).arrange(RIGHT, buff=0.25)
-        ajustar(cifras, 13.2)
-        cifras.to_edge(DOWN, buff=0.45)
-        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.1) for c in cifras], lag_ratio=0.15), run_time=0.9)
+        tiles = VGroup()
+        for num, txt, color in datos:
+            fondo = RoundedRectangle(width=2.9, height=2.6, corner_radius=0.16, stroke_color=color,
+                                     stroke_width=2, fill_color=color, fill_opacity=0.06)
+            n = T(num, size=72, color=color, weight=BOLD)
+            t = T(txt, size=20, color=FG, line_spacing=0.9)
+            ajustar(t, 2.5)
+            # números a la misma altura en las cuatro tarjetas; el rótulo cuelga debajo
+            n.move_to(fondo.get_center() + UP * 0.38)
+            t.next_to(n, DOWN, buff=0.22)
+            tiles.add(VGroup(fondo, n, t))
+        tiles.arrange(RIGHT, buff=0.3).shift(UP * 0.35)
+        self.play(LaggedStart(*[FadeIn(t_, shift=UP * 0.15) for t_ in tiles], lag_ratio=0.15), run_time=1.2)
+        extra = VGroup(
+            VGroup(tilde(s=0.3), T("Login con Google", size=24)).arrange(RIGHT, buff=0.2),
+            VGroup(tilde(s=0.3), T("GitOps: el pipeline nunca toca el cluster", size=24)).arrange(RIGHT, buff=0.2),
+        ).arrange(RIGHT, buff=0.9)
+        extra.next_to(tiles, DOWN, buff=0.7)
+        self.play(FadeIn(extra, shift=UP * 0.1), run_time=0.6)
 
     # ------------------------------------------------------------------
     def agenda(self):
         self.diapo(
-            "Agenda de 28 minutos con el peso de cada criterio. El 60 % está en fronteras, "
-            "coordinación e idempotencia: ahí va la mayor parte del tiempo y de la demo."
+            "Agenda. Tiempos de E07 (28 minutos): arquitectura 4, dominio 3, coordinación 8, idempotencia 5, "
+            "observabilidad 3, CI/CD 3, cierre 2. El 60 % de la nota está en fronteras, coordinación e "
+            "idempotencia. Quién presenta cada bloque está en guion.md."
         )
         self.despejar()
-        self.titular("Agenda", "28 minutos · el tiempo sigue al peso de cada criterio")
+        self.titular("Agenda")
         bloques = [
-            ("Arquitectura y fronteras", 4, "20 %", C_COL, "arquitectura", True),
-            ("Modelo de dominio", 3, "15 %", C_COL, "dominio", False),
-            ("Coordinación distribuida", 8, "20 %", C_INT, "coordinacion", True),
-            ("Idempotencia y consistencia", 5, "20 %", C_RET, "idempotencia", True),
-            ("Observabilidad y demo", 3, "15 %", C_PAN, "observabilidad", False),
-            ("CI/CD y GitOps", 3, "gate", C_SUP, "cicd", False),
-            ("Decisiones y cierre", 2, "10 %", HL, "cierre", False),
+            ("Arquitectura", C_COL),
+            ("Modelo de dominio", C_COL),
+            ("Coordinación distribuida", C_INT),
+            ("Idempotencia y consistencia", C_RET),
+            ("Observabilidad", C_PAN),
+            ("CI/CD y GitOps", C_SUP),
+            ("Decisiones", HL),
         ]
-        unidad = 0.72
         filas = VGroup()
-        for nombre, mins, peso, color, clave, clave60 in bloques:
-            n = T(nombre, size=22, color=FG if clave60 else MUTED, weight="SEMIBOLD" if clave60 else "NORMAL")
-            p = T(peso, size=20, color=color)
-            o = T(ORADORES.get(clave, ""), size=18, color=MUTED)
-            barra = Rectangle(width=unidad * mins, height=0.42, stroke_width=0, fill_color=color,
-                              fill_opacity=0.8 if clave60 else 0.45)
-            m = T(f"{mins} min", size=17, color=BG, weight=BOLD).move_to(barra)
-            n.move_to(np.array([-6.4, 0, 0]), aligned_edge=LEFT)
-            p.move_to(np.array([-1.2, 0, 0]))
-            o.move_to(np.array([0.2, 0, 0]))
-            barra.move_to(np.array([1.05, 0, 0]), aligned_edge=LEFT)
-            m.move_to(barra)
-            filas.add(VGroup(n, p, o, barra, m))
-        filas.arrange(DOWN, buff=0.22, aligned_edge=LEFT).next_to(self._titulo, DOWN, buff=0.55).set_x(0)
-        self.play(LaggedStart(*[AnimationGroup(FadeIn(f[:3]), GrowFromEdge(f[3], LEFT), FadeIn(f[4]))
-                                for f in filas], lag_ratio=0.15), run_time=2.0)
-        marcos = VGroup(*[SurroundingRectangle(filas[i], color=HL, buff=0.07, stroke_width=2)
-                          for i in (0, 2, 3)])
-        nota = MK(f"{b('60 % de la nota')}: fronteras, coordinación e idempotencia", size=22, color=HL)
-        nota.next_to(filas, DOWN, buff=0.35)
-        self.play(Create(marcos), FadeIn(nota, shift=UP * 0.1), run_time=0.9)
-        regla = MK("Primero el fallo, después el camino feliz: el camino feliz muestra que se programó; "
-                   "el fallo, que se diseñó.", size=19, color=MUTED)
-        ajustar(regla, 13)
-        regla.to_edge(DOWN, buff=0.35)
-        self.play(FadeIn(regla), run_time=0.5)
+        for i, (nombre, color) in enumerate(bloques):
+            base = 2.0 - i * 0.68
+            n = T(f"{i + 1}", size=26, color=color, weight=BOLD)
+            t = T(nombre, size=30, color=FG)
+            # número en una columna, texto en otra, las dos sobre la misma línea base
+            n.move_to(np.array([0, 0, 0]), aligned_edge=RIGHT).shift(UP * (base - n[0].get_bottom()[1]))
+            t.move_to(np.array([0.45, 0, 0]), aligned_edge=LEFT).shift(UP * (base - t[0].get_bottom()[1]))
+            filas.add(VGroup(n, t))
+        filas.set_x(0).shift(DOWN * 0.3)
+        self.play(LaggedStart(*[FadeIn(f, shift=RIGHT * 0.1) for f in filas], lag_ratio=0.12), run_time=1.4)

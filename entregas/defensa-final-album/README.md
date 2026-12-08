@@ -1,31 +1,32 @@
 # Defensa final del TP: Álbum 2026
 
 Presentación de la defensa final, hecha con [manim-slides](https://github.com/jeertmans/manim-slides) 5.7
-(manim 0.21). Sigue la guía de la cátedra para la defensa (`E07`): el reparto de tiempo, los criterios de la
-rúbrica, el guion de demo de 13 pasos y las 14 preguntas probables. El resumen está en
-`wiki/temas/presentacion-final-album.md`.
+(manim 0.21). El resumen de la guía de la defensa está en `wiki/temas/presentacion-final-album.md`.
+
+Las diapositivas son **apoyo visual**: en pantalla van diagramas, títulos cortos y frases breves. Lo que se
+dice, los tiempos, quién presenta, el paso a paso de la demo y las referencias a la documentación del TP van
+en las notas del presentador y en `guion.md`, nunca en la diapositiva.
 
 El contenido sale del repositorio del TP: `docs/arquitectura.md`, `docs/analisis-ddd.md`, `docs/cicd.md`,
-`docs/adr/` y el código de `services/` e `integration/`. Cada diapositiva cita su fuente al pie.
+`docs/adr/` y el código de `services/` e `integration/`.
 
 ## Escenas
 
-| Orden | Escena | Archivo | Bloque de la rúbrica | Tiempo | Diapositivas |
+| Orden | Escena | Archivo | Contenido | Tiempo | Diapositivas |
 |---:|---|---|---|---:|---:|
-| 1 | `Apertura` | `s0_apertura.py` | Portada, problema, tres ideas, condición previa y agenda | 1 min | 6 |
-| 2 | `Arquitectura` | `s1_arquitectura.py` | Fronteras y arquitectura, 20 % | 4 min | 11 |
-| 3 | `Dominio` | `s2_dominio.py` | Modelo de dominio, 15 % | 3 min | 9 |
-| 4 | `Saga` | `s3_coordinacion.py` | Coordinación distribuida, 20 %: estilo, máquina de estados y camino feliz | 3 min | 12 |
-| 5 | `Fallas` | `s3_coordinacion.py` | Coordinación distribuida: rechazo, compensación, caídas, carreras y respuesta perdida | 5 min | 14 |
-| 6 | `Idempotencia` | `s4_idempotencia.py` | Idempotencia y consistencia, 20 % | 5 min | 10 |
-| 7 | `Observabilidad` | `s5_observabilidad.py` | Observabilidad y demo, 15 % | 3 min | 7 |
-| 8 | `CiCd` | `s6_cicd.py` | CI/CD y GitOps, condición previa | 3 min | 7 |
-| 9 | `Cierre` | `s7_cierre.py` | Justificación, 10 %, y preguntas | 2 min | 5 |
-| 10 | `Respaldo` | `s8_respaldo.py` | Apéndice: una diapositiva por pregunta probable | — | 15 |
+| 1 | `Apertura` | `s0_apertura.py` | Portada, problema, tres ideas, lo que corre hoy y agenda | 1 min | 6 |
+| 2 | `Arquitectura` | `s1_arquitectura.py` | Contextos, contenedores, propiedad de los datos, comunicación | 4 min | 11 |
+| 3 | `Dominio` | `s2_dominio.py` | Figurita y copia, última copia, reglas y agregados | 3 min | 9 |
+| 4 | `Saga` | `s3_coordinacion.py` | Saga orquestada, estados de la operación, intercambio exitoso | 3 min | 12 |
+| 5 | `Fallas` | `s3_coordinacion.py` | Rechazo, compensación, caídas, carreras y respuesta perdida | 5 min | 14 |
+| 6 | `Idempotencia` | `s4_idempotencia.py` | Clave de idempotencia, duplicados, orden, outbox, concurrencia | 5 min | 10 |
+| 7 | `Observabilidad` | `s5_observabilidad.py` | Propagación, traces, invariante de oro, vista del operador | 3 min | 7 |
+| 8 | `CiCd` | `s6_cicd.py` | Pipeline y GitOps, gates, una imagen en tres ambientes, rollback | 3 min | 7 |
+| 9 | `Cierre` | `s7_cierre.py` | Decisiones, límites, cambios, conclusión | 2 min | 5 |
+| 10 | `Respaldo` | `s8_respaldo.py` | Una diapositiva por tema de las preguntas probables | — | 13 |
 
-Los tiempos son los de `E07` para 25 a 30 minutos. Cada bloque con demo termina en una diapositiva
-**DEMO EN VIVO** con los pasos del guion oficial que le tocan y qué tiene que verse. `guion.md` tiene el
-detalle: qué decir, qué comandos correr y el plan B de cada paso.
+Cada bloque con demo termina en una diapositiva **Demo en vivo** que solo nombra lo que se va a ver; el
+paso a paso, los comandos y el plan B están en `guion.md` y en las notas de esa diapositiva.
 
 ## Requisitos
 
@@ -41,27 +42,41 @@ make render           # 1080p, para la defensa
 make Saga CALIDAD=l   # una escena sola
 make present          # pantalla completa; flechas o espacio para avanzar
 make present-doble    # diapositivas en el proyector y notas del presentador en la laptop
-make html             # respaldo: un HTML autocontenido; la tecla S abre las notas
+make respaldo N=4     # solo el respaldo, desde su cuarta diapositiva (mapa en guion.md)
+make html             # respaldo: un HTML autocontenido; la tecla S abre las notas, Esc la vista general
 make pdf              # respaldo estático: el último cuadro de cada diapositiva
 ```
 
-`manim-slides present` reproduce cada animación y se detiene al final de la diapositiva. Las notas de
-cada diapositiva son el texto que dice el orador; se ven en la ventana de información (`make present-doble`)
-o en el HTML.
+`manim-slides present` reproduce cada animación y se detiene al final de la diapositiva. Las notas se ven
+en la ventana de información (`make present-doble`) o en el HTML.
 
-## Quién presenta
+## Revisión del layout
 
-`estilo.py` define `ORADORES`, que aparece arriba a la derecha de cada diapositiva. Es una **sugerencia** según
-quién trabajó cada parte; la guía pide que cada integrante hable de algo que construyó. Para cambiarla,
-editar el diccionario y volver a renderizar.
+`revision.py` revisa el último estado de cada diapositiva mientras se renderiza. Se activa con una variable
+de entorno:
+
+```sh
+REVISAR_LAYOUT=1 make preview
+```
+
+Deja un informe por escena en `salida/revision/<Escena>.txt`, numerado como las páginas de `make pdf`, con:
+
+- texto que cruza el borde de una caja o queda pegado a él, por dentro o por fuera;
+- cajas que se pisan sin que una contenga a la otra;
+- textos superpuestos;
+- flechas cuya punta cae sobre un texto, que atraviesan un texto o que no llegan a ningún objeto;
+- objetos fuera del cuadro.
+
+Es una heurística sobre rectángulos alineados a los ejes: marca candidatos que después se miran en el PDF.
 
 ## Archivos
 
 | Archivo | Contenido |
 |---|---|
-| `estilo.py` | Paleta (un color por servicio), tipografías, helpers de dibujo y la clase `Base` con encabezado, título, pie de fuente, notas y diapositiva de demo |
+| `estilo.py` | Paleta (un color por servicio), tipografías, helpers de dibujo y la clase `Base` con encabezado de sección, título, notas, diapositiva de demo y el gancho de revisión |
+| `revision.py` | Verificador del layout que se activa con `REVISAR_LAYOUT=1` |
 | `s0_…s8_*.py` | Una escena por bloque |
-| `guion.md` | Tiempos, oradores, guion de la demo con comandos, plan B y pendientes antes de la defensa |
+| `guion.md` | Tiempos, quién presenta, guion de la demo con comandos, plan B, mapa del respaldo y pendientes |
 | `Makefile` | Render, presentación y exportación |
 
 `media/`, `slides/` y `salida/` son generados y están en `.gitignore`.

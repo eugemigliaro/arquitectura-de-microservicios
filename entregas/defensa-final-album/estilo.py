@@ -1,11 +1,20 @@
 """Estilo compartido de la presentación de la defensa final del Álbum 2026.
 
 Todas las escenas importan desde acá la paleta, las tipografías, los helpers
-de dibujo y la clase `Base`, que agrega encabezado, título, pie de fuente y
-notas del presentador a cada diapositiva de manim-slides.
+de dibujo y la clase `Base`, que agrega encabezado de sección, título y notas
+del presentador a cada diapositiva de manim-slides.
+
+Las diapositivas son apoyo visual: nada de consigna, pesos, oradores ni
+fuentes en pantalla. Eso va en las notas del presentador y en `guion.md`.
+
+Con `REVISAR_LAYOUT=1` cada corte de diapositiva corre `revision.revisar`,
+que anota en `salida/revision/<Escena>.txt` textos que cruzan bordes, cajas
+que se pisan, textos superpuestos y flechas sin destino claro.
 """
 
 from __future__ import annotations
+
+import os
 
 import numpy as np
 from manim import (
@@ -28,6 +37,7 @@ from manim import (
     FadeIn,
     FadeOut,
     FadeTransform,
+    LaggedStart,
     Line,
     ManimColor,
     MarkupText,
@@ -79,22 +89,6 @@ SANS = "Inter"
 MONO = "Ubuntu Mono"
 
 config.background_color = ManimColor(BG)
-
-# --------------------------------------------------------------------------
-# Quién presenta cada bloque. Sugerencia según la autoría en el repositorio
-# del TP (git log por carpeta); el equipo la cambia acá y vuelve a renderizar.
-# --------------------------------------------------------------------------
-
-ORADORES = {
-    "apertura": "Eugenio",
-    "arquitectura": "Eugenio",
-    "dominio": "Eugenio",
-    "coordinacion": "Franco",
-    "idempotencia": "Francisco",
-    "observabilidad": "Pablo",
-    "cicd": "Pablo",
-    "cierre": "Francisco",
-}
 
 INTEGRANTES = "Pablo Gorostiaga · Francisco Costa · Franco Nicolás Branda · Eugenio Migliaro"
 
@@ -243,10 +237,12 @@ def copia(cod: str, color=C_COL, ident: str | None = None, w: float = 1.0, h: fl
                              fill_color=color, fill_opacity=0.9)
     banda.move_to(r.get_top() + DOWN * 0.17)
     t = M(cod, size=size, color=FG)
+    ajustar(t, w - 0.26)  # aire a los costados: el código no toca el borde de la carta
     t.move_to(r.get_center() + DOWN * 0.02)
     g = VGroup(r, banda, t)
     if ident:
         s = M(ident, size=11, color=MUTED)
+        ajustar(s, w - 0.26)
         s.next_to(t, DOWN, buff=0.1)
         g.add(s)
     return g
@@ -362,40 +358,49 @@ def pulso(color=BAD, r: float = 0.1) -> VGroup:
 # --------------------------------------------------------------------------
 
 class Base(Slide):
-    """Escena con encabezado de sección, título, pie de fuente y notas."""
+    """Escena con encabezado de sección, título y notas del presentador."""
 
     seccion: str = ""
-    peso: str = ""
-    bloque: str = ""        # clave de ORADORES
     color_seccion = HL
+    # Invertir las animaciones largas en un solo proceso: el pool de procesos que usa
+    # manim-slides para partirlas se traba (fork con hilos) y el render no termina nunca.
+    max_duration_before_split_reverse = None
 
     def setup(self):
         super().setup()
         self.camera.background_color = ManimColor(BG)
         self.wait_time_between_slides = 0.1
         self._titulo = None
-        self._pie = None
         self._enc = None
+        self._n_diapo = 0
+        self._jugadas = 0
 
     # -- notas y cortes -----------------------------------------------------
 
     def diapo(self, notas: str = "", **kw):
         """Corte de diapositiva: lo que sigue es una diapositiva nueva."""
+        self._revisar()
         self.next_slide(notes=notas, **kw)
+
+    def tear_down(self):
+        self._revisar()
+        super().tear_down()
+
+    def _revisar(self):
+        # Sin animaciones desde el último corte no hay diapositiva nueva (el primer corte de cada escena).
+        if self.renderer.num_plays == self._jugadas:
+            return
+        self._jugadas = self.renderer.num_plays
+        self._n_diapo += 1
+        if os.environ.get("REVISAR_LAYOUT"):
+            from revision import revisar
+            revisar(self, type(self).__name__, self._n_diapo)
 
     # -- encabezado ---------------------------------------------------------
 
     def encabezado(self, animar: bool = True):
-        partes = [T(self.seccion, size=17, color=self.color_seccion, weight=BOLD)]
-        if self.peso:
-            partes.append(T(f"· {self.peso}", size=17, color=MUTED))
-        linea1 = VGroup(*partes).arrange(RIGHT, buff=0.12)
-        quien = ORADORES.get(self.bloque)
-        g = VGroup(linea1)
-        if quien:
-            g.add(T(f"presenta: {quien}", size=14, color=MUTED))
-        g.arrange(DOWN, buff=0.08, aligned_edge=RIGHT)
-        g.to_corner(UR, buff=0.32)
+        g = T(self.seccion, size=16, color=self.color_seccion, weight=BOLD)
+        g.to_corner(UR, buff=0.34)
         self._enc = g
         if animar:
             self.play(FadeIn(g, shift=DOWN * 0.1), run_time=0.5)
@@ -405,20 +410,14 @@ class Base(Slide):
 
     # -- título ------------------------------------------------------------
 
-    def titular(self, texto: str, sub: str | None = None, size: float = 38, run_time: float = 0.7):
+    def titular(self, texto: str, size: float = 38, run_time: float = 0.7):
         t = T(texto, size=size, weight="SEMIBOLD")
         barra = Rectangle(width=0.09, height=t.height + 0.12, stroke_width=0,
                           fill_color=self.color_seccion, fill_opacity=1)
-        cab = VGroup(barra, t).arrange(RIGHT, buff=0.2)
+        g = VGroup(barra, t).arrange(RIGHT, buff=0.2)
         # El título no puede llegar al encabezado de sección (arriba a la derecha).
         borde = self._enc.get_left()[0] if self._enc is not None else config.frame_width / 2 - 0.4
-        ajustar(cab, borde - (-config.frame_width / 2 + 0.38) - 0.35)
-        g = VGroup(cab)
-        if sub:
-            s = MK(sub, size=20, color=MUTED)
-            ajustar(s, 12.6)
-            s.next_to(t, DOWN, buff=0.14, aligned_edge=LEFT)
-            g.add(s)
+        ajustar(g, borde - (-config.frame_width / 2 + 0.38) - 0.35)
         g.to_corner(UL, buff=0.38)
         if self._titulo is None:
             self.play(FadeIn(g, shift=RIGHT * 0.15), run_time=run_time)
@@ -426,21 +425,6 @@ class Base(Slide):
             self.play(FadeTransform(self._titulo, g), run_time=run_time)
         self._titulo = g
         return g
-
-    # -- pie de fuente -------------------------------------------------------
-
-    def pie(self, texto: str | None):
-        anim = []
-        if self._pie is not None:
-            anim.append(FadeOut(self._pie))
-            self._pie = None
-        if texto:
-            p = T(texto, size=14, color=MUTED)
-            p.to_corner(DOWN + LEFT, buff=0.3)
-            self._pie = p
-            anim.append(FadeIn(p))
-        if anim:
-            self.play(*anim, run_time=0.4)
 
     # -- limpieza ------------------------------------------------------------
 
@@ -453,33 +437,22 @@ class Base(Slide):
         salen = [m for m in self.mobjects if id(m) not in fijos]
         if not titulo:
             self._titulo = None
-        if self._pie is not None and id(self._pie) not in fijos:
-            self._pie = None
         if salen:
             self.play(*[FadeOut(m) for m in salen], run_time=run_time)
 
     # -- diapositiva de demo -------------------------------------------------
 
-    def demo(self, titulo: str, filas: list[list[str]], anchos: list[float], ambiente: str,
-             nota: str | None = None, notas: str = ""):
+    def demo(self, muestra: list[str], notas: str = ""):
+        """Solo anuncia la demo y nombra lo que se va a ver; el paso a paso va en las notas y en guion.md."""
         self.diapo(notas)
         self.despejar(titulo=False)
-        punto = pulso(BAD)
-        rotulo = TB("DEMO EN VIVO", size=40, color=FG)
-        cab = VGroup(punto, rotulo).arrange(RIGHT, buff=0.3)
-        sub = MK(titulo, size=24, color=MUTED)
-        amb = chip(ambiente, C_INT, size=17, font=SANS)
-        cabecera = VGroup(cab, sub, amb).arrange(DOWN, buff=0.22, aligned_edge=LEFT)
-        cabecera.to_corner(UL, buff=0.5)
-        tb = tabla(filas, anchos, size=19)
-        tb.next_to(cabecera, DOWN, buff=0.45, aligned_edge=LEFT)
-        ajustar(tb, 13.2, 4.6)
-        tb.next_to(cabecera, DOWN, buff=0.45, aligned_edge=LEFT)
-        self.play(FadeIn(cabecera, shift=RIGHT * 0.2), run_time=0.6)
-        self.play(*[FadeIn(f, shift=UP * 0.08) for f in tb], run_time=0.8)
-        if nota:
-            n = MK(nota, size=18, color=MUTED)
-            ajustar(n, 13)
-            n.to_edge(DOWN, buff=0.4).align_to(tb, LEFT)
-            self.play(FadeIn(n), run_time=0.4)
+        punto = pulso(BAD, r=0.14)
+        rotulo = TB("Demo en vivo", size=54, color=FG)
+        cab = VGroup(punto, rotulo).arrange(RIGHT, buff=0.4)
+        chips = VGroup(*[chip(m, self.color_seccion, size=22, font=SANS, fill=0.1, pad_x=0.26, pad_y=0.12)
+                         for m in muestra]).arrange(RIGHT, buff=0.3)
+        ajustar(chips, 12.6)
+        g = VGroup(cab, chips).arrange(DOWN, buff=0.7).move_to(ORIGIN)
+        self.play(FadeIn(cab, shift=RIGHT * 0.2), run_time=0.6)
+        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.1) for c in chips], lag_ratio=0.15), run_time=0.8)
         self.play(punto[0].animate.scale(1.4).set_opacity(0), run_time=0.8)

@@ -13,8 +13,8 @@ C_ACR = "#4FA3F7"
 def etapa(nombre: str, lineas: str, color=C_ACR, w: float = 2.35, h: float = 1.25) -> VGroup:
     r = RoundedRectangle(width=w, height=h, corner_radius=0.12, stroke_color=color, stroke_width=2.2,
                          fill_color=color, fill_opacity=0.07)
-    t = T(nombre, size=17, color=FG, weight=BOLD)
-    d = T(lineas, size=12.5, color=MUTED, line_spacing=0.85)
+    t = T(nombre, size=19, color=FG, weight=BOLD)
+    d = T(lineas, size=14, color=MUTED, line_spacing=0.85)
     ajustar(d, w - 0.25)
     g = VGroup(t, d).arrange(DOWN, buff=0.1)
     ajustar(g, w - 0.2, h - 0.15)
@@ -23,9 +23,7 @@ def etapa(nombre: str, lineas: str, color=C_ACR, w: float = 2.35, h: float = 1.2
 
 
 class CiCd(Base):
-    seccion = "CI/CD y operación"
-    peso = "condición previa"
-    bloque = "cicd"
+    seccion = "CI/CD y GitOps"
     color_seccion = C_GIT
 
     def construct(self):
@@ -39,11 +37,11 @@ class CiCd(Base):
     # ------------------------------------------------------------------
     def construir_etapas(self) -> VGroup:
         datos = [
-            ("verificar", "runner y Docker\npruebas del código de CI"),
-            ("servicios", "build · lint · unitarios\nfuncionales · cobertura > 80 %\naudit · publicación"),
-            ("dev", "promover-dev\nverificar-dev: Synced,\nHealthy y smoke"),
-            ("staging", "mismo digest · gate\npreparación · suite IT\ninvariante · limpieza"),
-            ("prod", "promover-prod manual\naprobación de otra persona\nverificar-prod"),
+            ("verificar", "pruebas del CI"),
+            ("servicios", "build y pruebas\npublica la imagen"),
+            ("dev", "promoción\nautomática"),
+            ("staging", "suite de integración\ne invariante"),
+            ("prod", "aprobación\nde otra persona"),
         ]
         etapas = VGroup(*[etapa(n, d) for n, d in datos]).arrange(RIGHT, buff=0.22)
         etapas.move_to(np.array([0, 1.35, 0]))
@@ -55,7 +53,7 @@ class CiCd(Base):
             "construye una sola vez y se publica en ACR por digest; promover es copiar ese digest al ambiente "
             "siguiente, nunca reconstruir."
         )
-        self.titular("Del commit a prod sin tocar el cluster", "GitLab CI escribe Git · ArgoCD aplica · el CI solo lee el estado")
+        self.titular("Pipeline y GitOps")
         etapas = self.construir_etapas()
         self.etapas = etapas
         flechas = VGroup(*[Arrow(etapas[i].get_right(), etapas[i + 1].get_left(), buff=0.02, color=DIM,
@@ -64,7 +62,7 @@ class CiCd(Base):
         self.flechas = flechas
         self.play(LaggedStart(*[FadeIn(e, shift=RIGHT * 0.1) for e in etapas], lag_ratio=0.15), FadeIn(flechas),
                   run_time=1.2)
-        acr = cilindro(C_ACR, w=0.75, h=0.55, label="ACR · tag bloqueado").move_to(np.array([etapas[1].get_x(), -0.55, 0]))
+        acr = cilindro(C_ACR, w=0.75, h=0.55, label="ACR").move_to(np.array([etapas[1].get_x(), -0.55, 0]))
         git = caja("gitops/environments/<ambiente>", C_GIT, w=4.1, h=0.7, size=15, sub="digest + versiones.json")
         git.move_to(np.array([1.25, -0.6, 0]))
         argo = caja("ArgoCD", C_ARGO, w=1.9, h=0.7, size=18, font=SANS).move_to(np.array([5.15, -0.6, 0]))
@@ -95,13 +93,12 @@ class CiCd(Base):
         lectura = flecha(etapas[4].get_right() + DOWN * 0.3, argo.get_top() + RIGHT * 0.5, color=MUTED,
                          punteada=True, grosor=1.8, punta=0.1)
         nota = viñetas([
-            f"El CI {b('nunca')} ejecuta {mono('kubectl')} ni {mono('helm')}: escribe commits y lee ArgoCD\ncon un token de solo lectura ({mono('ci-lector')}).",
-            f"Publicar en ACR usa una {b('identidad federada')} con AcrPush: no hay\nsecretos de nube guardados en GitLab.",
-            f"Un candidato viejo que termina tarde {b('no pisa')} uno nuevo (ADR-0028).",
-        ], size=16, buff=0.16)
+            f"El CI {b('nunca')} ejecuta {mono('kubectl')} ni {mono('helm')}:\nescribe commits y lee ArgoCD.",
+            f"Publica en ACR con {b('identidad federada')}:\nsin secretos de nube en GitLab.",
+            f"Un candidato viejo que termina tarde {b('no pisa')}\nuno nuevo.",
+        ], size=17, buff=0.18)
         nota.move_to(np.array([-2.6, -2.15, 0]))
         self.play(Create(lectura), LaggedStart(*[FadeIn(n) for n in nota], lag_ratio=0.15), run_time=0.9)
-        self.pie("docs/cicd.md §§2 a 6 · ADR-0028 · ADR-0031 · ADR-0033")
         self.fondo = VGroup(acr, git, argo, aks_g, dig, copias, commits, c_t, pull, pull_t, sync, sync_t, lectura, nota)
 
     # ------------------------------------------------------------------
@@ -110,26 +107,25 @@ class CiCd(Base):
             "Los gates cortan de verdad. Primer caso: un servicio rompe sus pruebas. No se publica imagen, y dev, "
             "staging y prod quedan como estaban."
         )
-        self.play(FadeOut(self.fondo), FadeOut(self._pie), run_time=0.4)
-        self._pie = None
-        self.titular("Los gates cortan", "Lo que falla no avanza · evidencias reproducibles en docs/evidencias/")
+        self.play(FadeOut(self.fondo), run_time=0.4)
+        self.titular("Gates")
         etapas, flechas = self.etapas, self.flechas
 
-        def caso(i_falla: int, titulo: str, detalle: str, ev: str):
-            x = cruz(s=0.45, ancho=6).move_to(etapas[i_falla][0].get_corner(UR) + np.array([-0.2, -0.2, 0]))
+        def caso(i_falla: int, titulo: str, detalle: str):
+            # la cruz va encima de la etapa que falla, sin pisar su borde
+            x = cruz(s=0.4, ancho=6).next_to(etapas[i_falla][0], UP, buff=0.15)
             anims = [etapas[i_falla][0].animate.set_stroke(BAD).set_fill(BAD, opacity=0.12), Create(x)]
             anims += [etapas[j].animate.set_opacity(0.25) for j in range(i_falla + 1, 5)]
             anims += [flechas[j].animate.set_opacity(0.2) for j in range(i_falla, 4)]
             self.play(*anims, run_time=0.7)
-            t = VGroup(T(titulo, size=22, color=BAD, weight=BOLD), T(detalle, size=18, color=FG, line_spacing=0.9),
-                       M(ev, size=15, color=MUTED)).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
+            t = VGroup(T(titulo, size=24, color=BAD, weight=BOLD), T(detalle, size=21, color=FG, line_spacing=0.9)
+                       ).arrange(DOWN, aligned_edge=LEFT, buff=0.2)
             t.move_to(np.array([0, -1.25, 0]))
             self.play(FadeIn(t, shift=UP * 0.1), run_time=0.5)
             return x, t
 
-        x1, t1 = caso(1, "CI fallido", "Un unitario roto en un servicio: no hay imagen nueva.\n"
-                                       "Dev, staging y prod siguen con los digests anteriores.",
-                      "docs/evidencias/ci-fallido.md")
+        x1, t1 = caso(1, "CI fallido", "Un unitario roto: no hay imagen nueva.\n"
+                                       "Dev, staging y prod siguen como estaban.")
 
         self.diapo(
             "Segundo caso: la suite de integración falla en staging. El pipeline no ofrece la aprobación a prod: "
@@ -140,10 +136,8 @@ class CiCd(Base):
         etapas[1][0].set_stroke(C_ACR).set_fill(C_ACR, opacity=0.07)
         for e in etapas:
             e[0].set_fill(opacity=0.07)
-        x2, t2 = caso(3, "Integración fallida", "Un caso de la suite falla en staging: no se ofrece la aprobación.\n"
-                                                "Prod no cambia; staging queda con el candidato para diagnosticar.",
-                      "docs/evidencias/integracion-fallida.md")
-        self.pie("E06 §5.9 · docs/cicd.md §3 (etapas y gates)")
+        x2, t2 = caso(3, "Integración fallida", "Falla la suite en staging: no se ofrece la aprobación.\n"
+                                                "Prod no cambia.")
         self.gates_mob = VGroup(x2, t2)
 
     # ------------------------------------------------------------------
@@ -154,27 +148,26 @@ class CiCd(Base):
             "lo rechaza en dev y prod."
         )
         self.despejar()
-        self.titular("La misma imagen en los tres ambientes", "Cambia la configuración, nunca el artefacto")
+        self.titular("Una imagen, tres ambientes")
         filas = [
             ["", "dev", "staging", "prod"],
             ["imagen", col("mismo digest", OK), col("mismo digest", OK), col("mismo digest", OK)],
             ["puerto, emisor de sesión, callback", "propios", "propios", "propios"],
-            ["secretos (Sealed Secrets por namespace)", "propios", "propios", "propios + cliente OAuth propio"],
+            ["secretos (Sealed Secrets por namespace)", "propios", "propios", "propios + OAuth propio"],
             ["PostgreSQL, Kafka, disco, gateway", "propios", "propios", "propios"],
             ["interceptor de fallas · duplicador de eventos", col("no", MUTED), col("sí", WARN), col("no", MUTED)],
             ["Job del auxiliar de la suite", col("no", MUTED), col("sí, uno por corrida", WARN), col("no", MUTED)],
-            ["sincronización", "automática", "automática", "automática, desde la rama prod"],
+            ["sincronización", "automática", "automática", "automática, rama prod"],
         ]
         tb = tabla(filas, [5.2, 2.1, 2.7, 3.5], size=18, pad=0.11)
         tb.next_to(self._titulo, DOWN, buff=0.4).set_x(0)
         self.play(LaggedStart(*[FadeIn(f, shift=UP * 0.05) for f in tb], lag_ratio=0.08), run_time=1.4)
         v = viñetas([
-            f"{mono('gitops/validar.py')} falla si dev o prod declaran el interceptor, el duplicador o el auxiliar.",
-            "Políticas de red: tráfico solo dentro del namespace, DNS, la entrada al gateway y HTTPS hacia Google.",
-        ], size=17, buff=0.16)
+            "Un validador rechaza el interceptor, el duplicador o el auxiliar fuera de staging.",
+            "Políticas de red: solo el namespace, DNS, la entrada al gateway y HTTPS hacia Google.",
+        ], size=18, buff=0.18)
         v.to_edge(DOWN, buff=0.72).set_x(0)
         self.play(LaggedStart(*[FadeIn(x) for x in v], lag_ratio=0.2), run_time=0.6)
-        self.pie("ADR-0024 · ADR-0031 · ADR-0048 · ADR-0057 · docs/cicd.md §8")
 
     # ------------------------------------------------------------------
     def prod_y_rollback(self):
@@ -183,7 +176,7 @@ class CiCd(Base):
             "árbol que staging verificó durante la suite. Un merge a main no llega a prod por sí solo."
         )
         self.despejar()
-        self.titular("Prod en su rama, rollback por Git", "ADR-0063 · la rama prod solo la escribe la promoción aprobada")
+        self.titular("Prod y rollback")
         y_main, y_prod = 0.95, -0.55
         l_main = T("main", size=16, color=MUTED, weight=BOLD).move_to(np.array([-6.2, y_main, 0]))
         l_prod = T("prod", size=16, color=C_GIT, weight=BOLD).move_to(np.array([-6.2, y_prod, 0]))
@@ -205,7 +198,7 @@ class CiCd(Base):
         self.play(Create(a1), FadeIn(p1, scale=1.4), FadeIn(ap1), run_time=0.6)
         self.play(Create(a2), FadeIn(p2, scale=1.4), FadeIn(ap2), run_time=0.6)
         argo = caja("album-prod", C_ARGO, w=2.2, h=0.6, size=15).move_to(np.array([5.4, y_prod, 0]))
-        lee = flecha(argo.get_left(), np.array([3.7, y_prod, 0]), color=C_ARGO, grosor=2.5, punta=0.13)
+        lee = flecha(argo.get_left(), linea_prod.get_end(), color=C_ARGO, grosor=2.5, punta=0.13)
         self.play(FadeIn(argo), GrowArrow(lee), run_time=0.5)
 
         self.diapo(
@@ -214,7 +207,7 @@ class CiCd(Base):
             "Y si alguien cambia el cluster a mano, selfHeal lo vuelve al estado de Git."
         )
         p3 = Dot(np.array([2.6, y_prod, 0]), radius=0.13, color=WARN)
-        rb = chip("revertir-prod: publica el árbol anterior", WARN, size=13, font=SANS).next_to(p3, UP, buff=0.18)
+        rb = chip("revertir-prod", WARN, size=15).next_to(p3, UP, buff=0.18)
         self.play(FadeIn(p3, scale=1.4), FadeIn(rb), run_time=0.5)
         copia_arbol = p1.copy().set_color(WARN)
         self.play(Indicate(p1, color=WARN), run_time=0.5)
@@ -223,23 +216,17 @@ class CiCd(Base):
         hechos = viñetas([
             f"{b('Rollback')}: un commit nuevo con el árbol anterior; nadie ejecuta {mono('kubectl')}.",
             f"{b('Deriva')}: un cambio manual en el cluster lo revierte {mono('selfHeal')} y queda registrado en ArgoCD.",
-            f"{b('Secretos del pipeline')}: {mono('PROD_GITOPS_TOKEN')} vive solo en el environment protegido de prod.",
+            f"{b('Secretos')}: el token que escribe prod vive solo en su environment protegido.",
         ], size=17, buff=0.18)
         hechos.to_edge(DOWN, buff=0.72).set_x(0)
         self.play(LaggedStart(*[FadeIn(h) for h in hechos], lag_ratio=0.2), run_time=0.9)
-        self.pie("ADR-0063 · docs/cicd.md §7 · docs/evidencias/rollback.md y deriva.md")
 
     # ------------------------------------------------------------------
     def cue_demo(self):
-        filas = [
-            ["Paso", "Qué se muestra", "Evidencia de respaldo"],
-            ["13", "un cambio que llega a prod: pipeline verde, suite de staging e invariante", "corrida-completa.md · JUnit"],
-            ["13", "un gate que cortó: CI fallido o integración fallida, y prod sin cambios", "ci-fallido.md · integracion-fallida.md"],
-            ["13", "rollback de prod con revertir-prod, y vuelta adelante", "rollback.md"],
-            ["13", "deriva: un cambio manual revertido por selfHeal", "deriva.md"],
-        ]
-        self.demo("CI/CD: es condición previa; no suma puntos, pero sin esto no hay defensa.", filas, [1.0, 7.6, 4.6],
-                  "GitLab · ArgoCD (solo lectura) · AKS",
-                  nota="Antes de la defensa: verificar que prod esté Synced/Healthy con los digests que pasó staging, "
-                       "y regenerar las evidencias con los seis servicios reales.",
-                  notas="Mostrar ArgoCD y GitLab. Seguir guion.md, bloque CI/CD.")
+        self.demo(
+            ["pipeline hasta prod", "un gate que corta", "rollback", "deriva"],
+            notas="Demo, bloque CI/CD (guion.md), paso 13. GitLab y ArgoCD en solo lectura. Un cambio que llega a prod "
+                  "(pipeline verde, suite de staging e invariante; corrida-completa.md y JUnit). Un gate que cortó "
+                  "(ci-fallido.md, integracion-fallida.md). Rollback con revertir-prod y vuelta adelante "
+                  "(rollback.md). Deriva revertida por selfHeal (deriva.md).",
+        )

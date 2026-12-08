@@ -1,7 +1,8 @@
 # Guion de la defensa final
 
 Para 25 a 30 minutos, con el reparto de `E07` (p. 3-4). Las notas de cada diapositiva tienen el texto
-completo; acá va el orden, el tiempo, la demo y lo que hay que preparar.
+completo; acá va el orden, el tiempo, quién presenta, la demo y lo que hay que preparar. Nada de esto aparece
+en las diapositivas, que son solo apoyo visual.
 
 La regla de la guía: **primero el fallo**. El camino feliz demuestra que se programó; el fallo, que se diseñó.
 
@@ -22,6 +23,9 @@ El 60 % de la nota está en fronteras, coordinación e idempotencia: si falta ti
 (mostrar evidencias en lugar de la demo) y nunca la coordinación.
 
 ## Demo en vivo
+
+La diapositiva **Demo en vivo** de cada bloque solo nombra lo que se va a ver. El paso a paso es esta tabla, y
+también está en las notas de esa diapositiva.
 
 Sobre **staging** en AKS, que tiene el interceptor de fallas y el duplicador de eventos (ADR-0048 y
 ADR-0057); prod no los tiene a propósito. Las cuentas `a` y `b` quedan precargadas por la preparación de la
@@ -66,12 +70,33 @@ de la última corrida, no antes, y exportar los traces que se muestran.
 
 ## Preguntas
 
-La escena `Respaldo` tiene una diapositiva por cada una de las 14 preguntas de `E07` (p. 10), con una
-respuesta de menos de un minuto. Para saltar a una durante la presentación:
-`manim-slides present … --start-at Respaldo,<número de diapositiva>`, o abrir el HTML de respaldo.
+La escena `Respaldo` tiene una diapositiva por tema para las preguntas probables de `E07` (p. 10), con una
+respuesta de menos de un minuto. El título de cada diapositiva es el tema, no la pregunta; la pregunta está en
+las notas. Para saltar a una: `make respaldo N=<diapositiva>`, o el HTML de respaldo (`Esc` abre la vista
+general).
 
-La última pregunta, "¿qué decisión cambiarían?", la tiene que contestar el equipo: la diapositiva propone
-candidatas que salen del historial de ADRs.
+| N | Diapositiva | Pregunta | Para ampliar |
+|---:|---|---|---|
+| 1 | Una copia, un dueño | ¿Qué garantiza que una copia nunca se acredite a dos usuarios? | ADR-0005, 0008, 0015, 0061 |
+| 2 | Caída entre dos reservas | ¿Qué pasa si el sistema cae entre apartar la primera y la segunda copia? | escenarios 5 y 6, IT-24, QA-03 |
+| 3 | Publicar no aparta | ¿Por qué publicar una oferta no aparta la copia y qué se rompería si la apartara? | RF-12, RF-15, ADR-0016 |
+| 4 | Dos aceptaciones a la vez | ¿Quién gana y qué pasa con el perdedor? | escenarios 11 y 4, IT-22 e IT-23 |
+| 5 | Eventos duplicados | El mismo evento llega dos veces: ¿qué pasa y dónde se evita? | escenario 8, IT-30, ADR-0006 y 0057 |
+| 6 | Eventos fuera de orden | ¿Qué pasa si un evento llega antes que el que lo precede? | escenario 9, ADR-0004 |
+| 7 | Conexión cortada | ¿Cómo sabe el usuario el resultado real si se le cortó la conexión? | escenario 7, IT-11 e IT-26, RF-22 |
+| 8 | Cambio de estado y evento | ¿Cómo se evita que el cambio de estado y la publicación del evento diverjan? | ADR-0007 |
+| 9 | Colección y porcentaje | ¿Por qué el porcentaje puede estar desactualizado y la colección no? | escenario 10, IT-06, QA-11 |
+| 10 | Cambios desde el primer diseño | ¿Qué cambió respecto de la primera entrega y por qué? | `docs/arquitectura.md` §11.1 |
+| 11 | Código promocional viral | ¿Qué escalaría primero y qué lo impediría? | escenario 15, IT-33, §7 |
+| 12 | De staging a prod | ¿Cómo se sabe que lo que está en prod es lo que se probó en staging? | ADR-0063, IT-39, `docs/cicd.md` §§4 y 5 |
+| 13 | Reserva trabada | ¿Qué haría un operador ante una reserva trabada y qué no puede hacer? | RF-33 a RF-36, ADR-0017 y 0062 |
+
+La pregunta 14, "¿qué decisión de diseño cambiarían si empezaran de nuevo?", no tiene diapositiva: la tiene
+que contestar el equipo, eligiendo una y defendiéndola. Candidatas del propio historial:
+
+- guardar la correlación y el `traceparent` en la Operación desde el principio (se agregó con ADR-0060);
+- no adoptar Valkey para rankings antes de medir (se revirtió con ADR-0059);
+- separar prod en su propia rama desde la primera promoción (ADR-0063).
 
 Ante una pregunta sin respuesta: decir qué se sabe, qué se supondría y cómo se verificaría (`E07`, p. 12).
 

@@ -16,7 +16,6 @@ class Apertura(Base):
         self.problema()
         self.tres_ideas()
         self.lo_que_corre()
-        self.agenda()
 
     # ------------------------------------------------------------------
     def portada(self):
@@ -47,7 +46,7 @@ class Apertura(Base):
         )
         self.despejar(titulo=False)
         self.encabezado()
-        self.titular("El problema")
+        self.titular("Lo que no puede pasar")
         c = copia("ARG-10", ident="copia 7f3a", w=1.2, h=1.55, size=24)
         c.move_to(UP * 1.25)
         self.play(FadeIn(c, scale=0.8), run_time=0.6)
@@ -154,33 +153,3 @@ class Apertura(Base):
         ).arrange(RIGHT, buff=0.9)
         extra.next_to(tiles, DOWN, buff=0.7)
         self.play(FadeIn(extra, shift=UP * 0.1), run_time=0.6)
-
-    # ------------------------------------------------------------------
-    def agenda(self):
-        self.diapo(
-            "Agenda. Tiempos de E07 (28 minutos): arquitectura 4, dominio 3, coordinación 8, idempotencia 5, "
-            "observabilidad 3, CI/CD 3, cierre 2. El 60 % de la nota está en fronteras, coordinación e "
-            "idempotencia. Quién presenta cada bloque está en guion.md."
-        )
-        self.despejar()
-        self.titular("Agenda")
-        bloques = [
-            ("Arquitectura", C_COL),
-            ("Modelo de dominio", C_COL),
-            ("Coordinación distribuida", C_INT),
-            ("Idempotencia y consistencia", C_RET),
-            ("Observabilidad", C_PAN),
-            ("CI/CD y GitOps", C_SUP),
-            ("Decisiones", HL),
-        ]
-        filas = VGroup()
-        for i, (nombre, color) in enumerate(bloques):
-            base = 2.0 - i * 0.68
-            n = T(f"{i + 1}", size=26, color=color, weight=BOLD)
-            t = T(nombre, size=30, color=FG)
-            # número en una columna, texto en otra, las dos sobre la misma línea base
-            n.move_to(np.array([0, 0, 0]), aligned_edge=RIGHT).shift(UP * (base - n[0].get_bottom()[1]))
-            t.move_to(np.array([0.45, 0, 0]), aligned_edge=LEFT).shift(UP * (base - t[0].get_bottom()[1]))
-            filas.add(VGroup(n, t))
-        filas.set_x(0).shift(DOWN * 0.3)
-        self.play(LaggedStart(*[FadeIn(f, shift=RIGHT * 0.1) for f in filas], lag_ratio=0.12), run_time=1.4)

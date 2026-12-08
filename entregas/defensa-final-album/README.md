@@ -14,7 +14,7 @@ El contenido sale del repositorio del TP: `docs/arquitectura.md`, `docs/analisis
 
 | Orden | Escena | Archivo | Contenido | Tiempo | Diapositivas |
 |---:|---|---|---|---:|---:|
-| 1 | `Apertura` | `s0_apertura.py` | Portada, problema, tres ideas, lo que corre hoy y agenda | 1 min | 6 |
+| 1 | `Apertura` | `s0_apertura.py` | Portada, lo que no puede pasar, tres ideas y lo que corre hoy | 1 min | 5 |
 | 2 | `Arquitectura` | `s1_arquitectura.py` | Contextos, contenedores, propiedad de los datos, comunicación | 4 min | 11 |
 | 3 | `Dominio` | `s2_dominio.py` | Figurita y copia, última copia, reglas y agregados | 3 min | 9 |
 | 4 | `Saga` | `s3_coordinacion.py` | Saga orquestada, estados de la operación, intercambio exitoso | 3 min | 12 |

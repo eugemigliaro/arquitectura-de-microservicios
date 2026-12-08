@@ -5,7 +5,10 @@ Presentación de la defensa final, hecha con [manim-slides](https://github.com/j
 
 Las diapositivas son **apoyo visual**: en pantalla van diagramas, títulos cortos y frases breves. Lo que se
 dice, los tiempos, quién presenta, el paso a paso de la demo y las referencias a la documentación del TP van
-en las notas del presentador y en `guion.md`, nunca en la diapositiva.
+en las notas del presentador, en `guion-hablado.md` y en `guion.md`, nunca en la diapositiva.
+
+Para ensayar: [`guion-hablado.md`](guion-hablado.md) tiene lo que dice cada orador, diapositiva por
+diapositiva, y las respuestas a las preguntas probables. Está pensado para leerlo en el celular.
 
 El contenido sale del repositorio del TP: `docs/arquitectura.md`, `docs/analisis-ddd.md`, `docs/cicd.md`,
 `docs/adr/` y el código de `services/` e `integration/`.
@@ -76,6 +79,7 @@ Es una heurística sobre rectángulos alineados a los ejes: marca candidatos que
 | `estilo.py` | Paleta (un color por servicio), tipografías, helpers de dibujo y la clase `Base` con encabezado de sección, título, notas, diapositiva de demo y el gancho de revisión |
 | `revision.py` | Verificador del layout que se activa con `REVISAR_LAYOUT=1` |
 | `s0_…s8_*.py` | Una escena por bloque |
+| `guion-hablado.md` | Lo que dice cada orador, con un clic por diapositiva, la narración de la demo y las respuestas a las preguntas |
 | `guion.md` | Tiempos, quién presenta, guion de la demo con comandos, plan B, mapa del respaldo y pendientes |
 | `Makefile` | Render, presentación y exportación |
 

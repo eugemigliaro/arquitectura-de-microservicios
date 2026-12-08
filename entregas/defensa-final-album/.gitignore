@@ -1,0 +1,5 @@
+# Salidas regenerables de manim y manim-slides
+media/
+slides/
+salida/
+__pycache__/
